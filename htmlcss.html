@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML / CSS / TypeScript — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">FE <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="htmlcss.html" class="active">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#semantic">1 · Semantic HTML</a>
+    <a href="#a11y">2 · Accessibility</a>
+    <a href="#meta">3 · Meta Tags</a>
+    <a href="#boxmodel">4 · Box Model</a>
+    <a href="#flexbox">5 · Flexbox</a>
+    <a href="#grid">6 · Grid</a>
+    <a href="#position">7 · Position</a>
+    <a href="#zindex">8 · Z-index</a>
+    <a href="#pseudo">9 · Pseudo class/element</a>
+    <a href="#responsive">10 · Responsive Design</a>
+    <a href="#tailwind">11 · Tailwind CSS</a>
+    <a href="#ts-basics">12 · TypeScript Basics</a>
+    <a href="#ts-advanced">13 · TypeScript Advanced</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>HTML / CSS / TypeScript</h1>
+      <p class="lead">Markup semantics, layout systems, responsive patterns, Tailwind, and TypeScript — with example code.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="semantic">
+      <div class="sec-head"><span class="num">01</span><h2>Semantic HTML</h2></div>
+      <p><strong>Semantic tags</strong> describe the <em>meaning</em> of their content rather than just its appearance. They improve SEO, accessibility (screen readers use them as landmarks), and code readability.</p>
+<pre>&lt;header&gt;     <span class="c">&lt;!-- top banner / intro --&gt;</span>
+  &lt;nav&gt;...&lt;/nav&gt;
+&lt;/header&gt;
+&lt;main&gt;       <span class="c">&lt;!-- the unique main content --&gt;</span>
+  &lt;article&gt;  <span class="c">&lt;!-- self-contained piece --&gt;</span>
+    &lt;section&gt;...&lt;/section&gt;
+  &lt;/article&gt;
+  &lt;aside&gt;...&lt;/aside&gt;   <span class="c">&lt;!-- sidebar / related --&gt;</span>
+&lt;/main&gt;
+&lt;footer&gt;...&lt;/footer&gt;</pre>
+      <div class="callout warn">Avoid <code>&lt;div&gt;</code> soup. <code>&lt;div&gt;</code> and <code>&lt;span&gt;</code> carry no meaning — reach for semantic elements first.</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="a11y">
+      <div class="sec-head"><span class="num">02</span><h2>Accessibility (a11y)</h2></div>
+      <p>Accessibility makes content usable by everyone, including people using screen readers or keyboard navigation.</p>
+      <p>Core practices: descriptive <code>alt</code> text on images, <code>label</code>s tied to form inputs, logical heading order, keyboard focusability and visible focus rings, sufficient color contrast, and ARIA attributes only when semantic HTML isn't enough.</p>
+<pre>&lt;img src=<span class="s">"chart.png"</span> alt=<span class="s">"Q3 revenue up 20%"</span> /&gt;
+
+&lt;label for=<span class="s">"email"</span>&gt;Email&lt;/label&gt;
+&lt;input id=<span class="s">"email"</span> type=<span class="s">"email"</span> /&gt;
+
+&lt;button aria-label=<span class="s">"Close dialog"</span>&gt;×&lt;/button&gt;
+
+&lt;nav aria-label=<span class="s">"Main"</span>&gt;...&lt;/nav&gt;</pre>
+    </section>
+
+    <!-- 3 -->
+    <section id="meta">
+      <div class="sec-head"><span class="num">03</span><h2>Meta Tags</h2></div>
+      <p><strong>Meta tags</strong> live in <code>&lt;head&gt;</code> and give the browser and crawlers information about the page.</p>
+<pre>&lt;meta charset=<span class="s">"UTF-8"</span> /&gt;
+&lt;meta name=<span class="s">"viewport"</span> content=<span class="s">"width=device-width, initial-scale=1"</span> /&gt;
+&lt;meta name=<span class="s">"description"</span> content=<span class="s">"Page summary for SEO"</span> /&gt;
+
+<span class="c">&lt;!-- Open Graph — social link previews --&gt;</span>
+&lt;meta property=<span class="s">"og:title"</span> content=<span class="s">"My Page"</span> /&gt;
+&lt;meta property=<span class="s">"og:image"</span> content=<span class="s">"/preview.png"</span> /&gt;</pre>
+      <p>The <strong>viewport</strong> tag is essential for responsive design — without it, mobile browsers render at desktop width and zoom out.</p>
+    </section>
+
+    <!-- 4 -->
+    <section id="boxmodel">
+      <div class="sec-head"><span class="num">04</span><h2>Box Model</h2></div>
+      <p>Every element is a box composed of four layers, from inside out: <span class="term">content → padding → border → margin</span>.</p>
+<pre><span class="c">/* content-box (default): width = content only */</span>
+<span class="c">/* border-box: width includes padding + border (predictable) */</span>
+* { box-sizing: border-box; }
+
+.card {
+  width: <span class="n">300</span>px;       <span class="c">/* with border-box, total stays 300px */</span>
+  padding: <span class="n">20</span>px;
+  border: <span class="n">2</span>px solid;
+  margin: <span class="n">16</span>px;        <span class="c">/* space OUTSIDE the box */</span>
+}</pre>
+      <div class="callout good">Setting <code>box-sizing: border-box</code> globally is a near-universal best practice — sizes become intuitive because padding/border don't inflate the width.</div>
+    </section>
+
+    <!-- 5 -->
+    <section id="flexbox">
+      <div class="sec-head"><span class="num">05</span><h2>Flexbox</h2></div>
+      <p>Flexbox is a <strong>one-dimensional</strong> layout system — it arranges items in a single row or column. You set <code>display: flex</code> on the container and control alignment with a few properties.</p>
+<pre>.container {
+  display: flex;
+  justify-content: space-between; <span class="c">/* main axis spacing */</span>
+  align-items: center;            <span class="c">/* cross axis alignment */</span>
+  gap: <span class="n">16</span>px;
+  flex-direction: row;            <span class="c">/* or column */</span>
+}
+.item { flex: <span class="n">1</span>; }   <span class="c">/* grow to fill available space */</span></pre>
+      <table>
+        <tr><th>Property</th><th>Controls</th></tr>
+        <tr><td><code>justify-content</code></td><td>Alignment along the <b>main</b> axis</td></tr>
+        <tr><td><code>align-items</code></td><td>Alignment along the <b>cross</b> axis</td></tr>
+        <tr><td><code>flex-direction</code></td><td>Row vs column (sets which axis is main)</td></tr>
+        <tr><td><code>gap</code></td><td>Space between items</td></tr>
+      </table>
+    </section>
+
+    <!-- 6 -->
+    <section id="grid">
+      <div class="sec-head"><span class="num">06</span><h2>CSS Grid</h2></div>
+      <p>Grid is a <strong>two-dimensional</strong> layout system — rows <em>and</em> columns at once. Best for page-level structure and complex layouts.</p>
+<pre>.grid {
+  display: grid;
+  grid-template-columns: repeat(<span class="n">3</span>, <span class="n">1</span>fr); <span class="c">/* 3 equal columns */</span>
+  gap: <span class="n">20</span>px;
+}
+
+<span class="c">/* Responsive auto-fitting columns, no media query needed */</span>
+.auto {
+  grid-template-columns: repeat(auto-fit, minmax(<span class="n">200</span>px, <span class="n">1</span>fr));
+}</pre>
+      <table>
+        <tr><th></th><th>Flexbox</th><th>Grid</th></tr>
+        <tr><td>Dimensions</td><td>1-D (row or column)</td><td>2-D (rows + columns)</td></tr>
+        <tr><td>Best for</td><td>Components, toolbars, nav</td><td>Page layouts, galleries</td></tr>
+      </table>
+    </section>
+
+    <!-- 7 -->
+    <section id="position">
+      <div class="sec-head"><span class="num">07</span><h2>Position</h2></div>
+      <table>
+        <tr><th>Value</th><th>Behavior</th></tr>
+        <tr><td><code>static</code></td><td>Default; normal document flow, ignores <code>top/left</code></td></tr>
+        <tr><td><code>relative</code></td><td>Offset from its <b>own</b> normal position; keeps its space</td></tr>
+        <tr><td><code>absolute</code></td><td>Positioned relative to nearest <b>positioned</b> ancestor; removed from flow</td></tr>
+        <tr><td><code>fixed</code></td><td>Positioned relative to the <b>viewport</b>; stays on scroll</td></tr>
+        <tr><td><code>sticky</code></td><td>Relative until it hits a threshold, then <b>fixed</b></td></tr>
+      </table>
+<pre>.parent { position: relative; }      <span class="c">/* becomes the anchor */</span>
+.badge  {
+  position: absolute;
+  top: <span class="n">0</span>; right: <span class="n">0</span>;                  <span class="c">/* corner of .parent */</span>
+}
+.header { position: sticky; top: <span class="n">0</span>; } <span class="c">/* sticks on scroll */</span></pre>
+    </section>
+
+    <!-- 8 -->
+    <section id="zindex">
+      <div class="sec-head"><span class="num">08</span><h2>Z-index</h2></div>
+      <p><code>z-index</code> sets the stacking order of <strong>positioned</strong> elements — higher values sit in front. It only works on elements with a <code>position</code> other than <code>static</code>.</p>
+<pre>.modal   { position: fixed; z-index: <span class="n">1000</span>; } <span class="c">/* on top */</span>
+.overlay { position: fixed; z-index: <span class="n">999</span>; }  <span class="c">/* behind modal */</span></pre>
+      <div class="callout warn"><b>Stacking contexts</b> can trap z-index: a child can't escape its parent's stacking context, so a high z-index inside a low-stacked parent still sits below a sibling of the parent. Properties like <code>transform</code>, <code>opacity &lt; 1</code>, and <code>filter</code> create new stacking contexts.</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="pseudo">
+      <div class="sec-head"><span class="num">09</span><h2>Pseudo-class vs Pseudo-element</h2></div>
+      <p>A <strong>pseudo-class</strong> (single colon <code>:</code>) targets a special <em>state</em> of an existing element. A <strong>pseudo-element</strong> (double colon <code>::</code>) styles or creates a <em>part</em> of an element.</p>
+<pre><span class="c">/* Pseudo-CLASS — a state the element is in */</span>
+button:hover     { background: blue; }
+input:focus      { outline: <span class="n">2</span>px solid; }
+li:nth-child(odd){ background: #eee; }
+a:visited        { color: purple; }
+
+<span class="c">/* Pseudo-ELEMENT — a piece of the element */</span>
+p::first-line    { font-weight: bold; }
+.box::before     { content: <span class="s">"★ "</span>; }   <span class="c">/* needs content */</span>
+.box::after      { content: <span class="s">""</span>; }
+input::placeholder { color: gray; }
+::selection      { background: yellow; }</pre>
+      <table>
+        <tr><th></th><th>Pseudo-class <code>:</code></th><th>Pseudo-element <code>::</code></th></tr>
+        <tr><td>Targets</td><td>A <b>state</b> of the element</td><td>A <b>part</b> of the element</td></tr>
+        <tr><td>Examples</td><td><code>:hover</code>, <code>:focus</code>, <code>:nth-child</code>, <code>:checked</code></td><td><code>::before</code>, <code>::after</code>, <code>::first-line</code>, <code>::placeholder</code></td></tr>
+      </table>
+      <div class="callout">Memory hook: pseudo-<b>class</b> = what state the element is <em>in</em>; pseudo-<b>element</b> = a <em>piece</em> of it.</div>
+    </section>
+
+    <!-- 10 -->
+    <section id="responsive">
+      <div class="sec-head"><span class="num">10</span><h2>Responsive Design</h2></div>
+      <p><strong>Media queries</strong> apply styles at different screen sizes. <strong>Mobile-first</strong> means writing base styles for small screens, then layering enhancements upward with <code>min-width</code> — this produces leaner CSS and better mobile performance.</p>
+<pre><span class="c">/* Mobile-first: base styles target small screens */</span>
+.container { display: block; padding: <span class="n">16</span>px; }
+
+<span class="c">/* Then enhance for larger screens */</span>
+<span class="k">@media</span> (min-width: <span class="n">768</span>px) {
+  .container { display: flex; padding: <span class="n">32</span>px; }
+}
+<span class="k">@media</span> (min-width: <span class="n">1024</span>px) {
+  .container { max-width: <span class="n">1100</span>px; margin: <span class="n">0</span> auto; }
+}</pre>
+      <p>Common breakpoints: ~640px (mobile→tablet), ~768px (tablet), ~1024px (desktop), ~1280px (large).</p>
+    </section>
+
+    <!-- 11 -->
+    <section id="tailwind">
+      <div class="sec-head"><span class="num">11</span><h2>Tailwind CSS</h2></div>
+      <p>Tailwind is a <strong>utility-first</strong> framework: you compose designs from small atomic classes directly in markup, instead of writing custom CSS. This keeps styling consistent (shared design tokens) and avoids context-switching between files.</p>
+<pre><span class="c">&lt;!-- Utility classes --&gt;</span>
+&lt;div class=<span class="s">"flex items-center gap-4 p-6 bg-blue-500 rounded-lg"</span>&gt;
+
+<span class="c">&lt;!-- Responsive (mobile-first prefixes apply at that size & up) --&gt;</span>
+&lt;div class=<span class="s">"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3"</span>&gt;
+
+<span class="c">&lt;!-- State variants --&gt;</span>
+&lt;button class=<span class="s">"bg-blue-500 hover:bg-blue-600 disabled:opacity-50"</span>&gt;</pre>
+      <h3>Custom Themes</h3>
+<pre><span class="c">// tailwind.config.js — extend the design tokens</span>
+module.exports = {
+  theme: {
+    extend: {
+      colors: { brand: <span class="s">'#5b21b6'</span> },     <span class="c">// use as bg-brand</span>
+      fontFamily: { sans: [<span class="s">'Inter'</span>] },
+    },
+  },
+};</pre>
+    </section>
+
+    <!-- 12 -->
+    <section id="ts-basics">
+      <div class="sec-head"><span class="num">12</span><h2>TypeScript Basics</h2></div>
+      <h3>Types</h3>
+<pre><span class="k">let</span> name: <span class="f">string</span> = <span class="s">'Ada'</span>;
+<span class="k">let</span> age: <span class="f">number</span> = <span class="n">30</span>;
+<span class="k">let</span> active: <span class="f">boolean</span> = <span class="k">true</span>;
+<span class="k">let</span> ids: <span class="f">number</span>[] = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>];
+<span class="k">let</span> pair: [<span class="f">string</span>, <span class="f">number</span>] = [<span class="s">'a'</span>, <span class="n">1</span>]; <span class="c">// tuple</span>
+
+<span class="k">let</span> data: <span class="f">unknown</span>;   <span class="c">// type-safe any — must narrow before use</span>
+<span class="k">function</span> <span class="f">fail</span>(): <span class="f">never</span> { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(); } <span class="c">// never returns</span></pre>
+      <h3>Interface vs Type Alias</h3>
+<pre><span class="k">interface</span> User {       <span class="c">// great for object shapes; can be extended/merged</span>
+  id: <span class="f">number</span>;
+  name: <span class="f">string</span>;
+  role?: <span class="f">string</span>;        <span class="c">// optional</span>
+}
+
+<span class="k">type</span> ID = <span class="f">string</span> | <span class="f">number</span>; <span class="c">// type alias can do unions, primitives, tuples</span>
+<span class="k">type</span> Point = { x: <span class="f">number</span>; y: <span class="f">number</span> };</pre>
+      <table>
+        <tr><th></th><th><code>interface</code></th><th><code>type</code></th></tr>
+        <tr><td>Object shapes</td><td>✅</td><td>✅</td></tr>
+        <tr><td>Declaration merging</td><td>✅</td><td>❌</td></tr>
+        <tr><td>Unions / primitives / tuples</td><td>❌</td><td>✅</td></tr>
+        <tr><td>Extending</td><td><code>extends</code></td><td><code>&amp;</code> intersection</td></tr>
+      </table>
+      <h3>Enum</h3>
+<pre><span class="k">enum</span> Role { Admin, User, Guest } <span class="c">// 0, 1, 2</span>
+<span class="k">enum</span> Status { Active = <span class="s">'ACTIVE'</span>, Done = <span class="s">'DONE'</span> }
+
+<span class="c">// Often preferred: string literal union (smaller output)</span>
+<span class="k">type</span> Role2 = <span class="s">'admin'</span> | <span class="s">'user'</span> | <span class="s">'guest'</span>;</pre>
+    </section>
+
+    <!-- 13 -->
+    <section id="ts-advanced">
+      <div class="sec-head"><span class="num">13</span><h2>TypeScript Advanced</h2></div>
+      <h3>Generics</h3>
+      <p>Reusable type parameters that let a function or type work with any type while staying type-safe.</p>
+<pre><span class="k">function</span> <span class="f">identity</span>&lt;T&gt;(value: T): T { <span class="k">return</span> value; }
+<span class="f">identity</span>&lt;<span class="f">string</span>&gt;(<span class="s">'hi'</span>);   <span class="c">// T = string</span>
+
+<span class="k">interface</span> ApiResponse&lt;T&gt; { data: T; status: <span class="f">number</span>; }
+<span class="k">const</span> res: ApiResponse&lt;User[]&gt; = ...;
+
+<span class="c">// Constrained generic</span>
+<span class="k">function</span> <span class="f">getLength</span>&lt;T <span class="k">extends</span> { length: <span class="f">number</span> }&gt;(x: T) { <span class="k">return</span> x.length; }</pre>
+      <h3>Utility Types</h3>
+<pre><span class="k">type</span> PartialUser  = Partial&lt;User&gt;;     <span class="c">// all props optional</span>
+<span class="k">type</span> RequiredU    = Required&lt;User&gt;;    <span class="c">// all props required</span>
+<span class="k">type</span> ReadonlyU    = Readonly&lt;User&gt;;    <span class="c">// all props readonly</span>
+<span class="k">type</span> NameOnly     = Pick&lt;User, <span class="s">'name'</span>&gt;;     <span class="c">// subset</span>
+<span class="k">type</span> NoId         = Omit&lt;User, <span class="s">'id'</span>&gt;;       <span class="c">// remove keys</span>
+<span class="k">type</span> Lookup       = Record&lt;<span class="f">string</span>, User&gt;;    <span class="c">// key→value map</span>
+<span class="k">type</span> Ret          = ReturnType&lt;<span class="k">typeof</span> fn&gt;;   <span class="c">// fn's return type</span></pre>
+      <h3>keyof, typeof, extends</h3>
+<pre><span class="k">type</span> UserKeys = <span class="k">keyof</span> User;        <span class="c">// 'id' | 'name' | 'role'</span>
+
+<span class="k">const</span> config = { port: <span class="n">3000</span>, host: <span class="s">'localhost'</span> };
+<span class="k">type</span> Config = <span class="k">typeof</span> config;       <span class="c">// { port: number; host: string }</span>
+
+<span class="c">// extends in a conditional type</span>
+<span class="k">type</span> IsString&lt;T&gt; = T <span class="k">extends</span> <span class="f">string</span> ? <span class="k">true</span> : <span class="k">false</span>;</pre>
+      <h3>Union vs Intersection</h3>
+<pre><span class="k">type</span> A = { a: <span class="f">number</span> };
+<span class="k">type</span> B = { b: <span class="f">string</span> };
+
+<span class="k">type</span> Union        = A | B;  <span class="c">// either A or B</span>
+<span class="k">type</span> Intersection = A &amp; B;  <span class="c">// both — must have a AND b</span></pre>
+      <table>
+        <tr><th>Union <code>A | B</code></th><th>Intersection <code>A &amp; B</code></th></tr>
+        <tr><td>Value is <b>one of</b> the types</td><td>Value has <b>all members of both</b></td></tr>
+      </table>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>HTML / CSS / TypeScript deep dive · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

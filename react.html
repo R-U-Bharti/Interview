@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>React — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">FE <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html" class="active">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#vdom">1 · Virtual & Real DOM</a>
+    <a href="#reconcile">2 · Reconciliation & Diffing</a>
+    <a href="#fiber">3 · React Fiber</a>
+    <a href="#jsx">4 · JSX</a>
+    <a href="#components">5 · Components & Props</a>
+    <a href="#state">6 · State</a>
+    <a href="#usestate">7 · useState</a>
+    <a href="#useeffect">8 · useEffect</a>
+    <a href="#usememo">9 · useMemo</a>
+    <a href="#usecallback">10 · useCallback</a>
+    <a href="#useref">11 · useRef</a>
+    <a href="#usecontext">12 · useContext</a>
+    <a href="#usereducer">13 · useReducer</a>
+    <a href="#customhooks">14 · Custom Hooks</a>
+    <a href="#rerender">15 · Re-rendering</a>
+    <a href="#memo">16 · React.memo</a>
+    <a href="#strict">17 · Strict Mode</a>
+    <a href="#keys">18 · Keys</a>
+    <a href="#statemgmt">19 · State Management</a>
+    <a href="#redux">20 · Redux Toolkit</a>
+    <a href="#forms">21 · Forms</a>
+    <a href="#perf">22 · Performance</a>
+    <a href="#advanced">23 · Advanced Patterns</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>React — Deep Dive</h1>
+      <p class="lead">Rendering model, every core hook, performance, and advanced patterns — with example code.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="vdom">
+      <div class="sec-head"><span class="num">01</span><h2>Virtual DOM &amp; Real DOM</h2></div>
+      <p>The <span class="term">Real DOM</span> is the browser's actual tree of nodes. Updating it directly is expensive because each change can trigger layout reflow and repaint of the page.</p>
+      <p>The <span class="term">Virtual DOM</span> is a lightweight JavaScript object that mirrors the Real DOM. React renders to the VDOM first, compares the new VDOM with the previous one, and then applies <em>only the minimal set of changes</em> to the Real DOM — batched together.</p>
+<pre><span class="c">// JSX compiles to VDOM objects like this</span>
+<span class="k">const</span> vnode = {
+  type: <span class="s">'h1'</span>,
+  props: { className: <span class="s">'title'</span>, children: <span class="s">'Hello'</span> },
+};
+<span class="c">// React keeps the previous tree, builds a new one on update,</span>
+<span class="c">// diffs them, and patches only what changed.</span></pre>
+      <table>
+        <tr><th></th><th>Real DOM</th><th>Virtual DOM</th></tr>
+        <tr><td>What</td><td>Browser's node tree</td><td>JS object representation</td></tr>
+        <tr><td>Update cost</td><td>High (reflow/repaint)</td><td>Cheap (in memory)</td></tr>
+        <tr><td>Updates</td><td>Immediate, one by one</td><td>Diffed &amp; batched</td></tr>
+      </table>
+    </section>
+
+    <!-- 2 -->
+    <section id="reconcile">
+      <div class="sec-head"><span class="num">02</span><h2>Reconciliation &amp; Diffing Algorithm</h2></div>
+      <p><strong>Reconciliation</strong> is the process React uses to figure out what changed between two renders and update the DOM accordingly. The <strong>diffing algorithm</strong> is the heuristic that makes it fast — roughly <span class="term">O(n)</span> instead of the O(n³) of a full tree comparison.</p>
+      <p>It relies on two assumptions:</p>
+      <table>
+        <tr><th>Rule</th><th>Behavior</th></tr>
+        <tr><td>Different element type</td><td>Tear down the old subtree, build the new one from scratch</td></tr>
+        <tr><td>Same element type</td><td>Keep the node, update only the changed props/attributes</td></tr>
+        <tr><td>Lists</td><td>Use <code>key</code> to match children across renders and avoid re-creating them</td></tr>
+      </table>
+<pre><span class="c">// Same type → React just updates the className, keeps the node</span>
+&lt;div className=<span class="s">"a"</span> /&gt;   →   &lt;div className=<span class="s">"b"</span> /&gt;
+
+<span class="c">// Different type → full replacement of the subtree</span>
+&lt;div /&gt;   →   &lt;span /&gt;</pre>
+    </section>
+
+    <!-- 3 -->
+    <section id="fiber">
+      <div class="sec-head"><span class="num">03</span><h2>React Fiber</h2></div>
+      <p><strong>Fiber</strong> is React's reconciliation engine (since React 16). It rewrote rendering so that work is split into small <em>units of work</em> that can be <span class="term">paused, resumed, reprioritized, or aborted</span>.</p>
+      <p>Before Fiber, rendering a large tree was synchronous and blocking — it could freeze the UI. Fiber lets React do work incrementally and yield back to the browser for high-priority events (like typing), which is the foundation for <strong>concurrent rendering</strong>, Suspense, and transitions.</p>
+      <div class="callout">Mental model: Fiber turns one giant uninterruptible render into many small interruptible chunks, so urgent updates can jump the queue.</div>
+    </section>
+
+    <!-- 4 -->
+    <section id="jsx">
+      <div class="sec-head"><span class="num">04</span><h2>JSX</h2></div>
+      <p><strong>JSX</strong> is a syntax extension that looks like HTML but compiles to <code>React.createElement()</code> calls returning VDOM objects. It is not HTML — it's JavaScript.</p>
+<pre><span class="c">// You write</span>
+<span class="k">const</span> el = &lt;h1 className=<span class="s">"title"</span>&gt;Hello {name}&lt;/h1&gt;;
+
+<span class="c">// Babel compiles to</span>
+<span class="k">const</span> el = <span class="f">React</span>.<span class="f">createElement</span>(<span class="s">'h1'</span>, { className: <span class="s">'title'</span> }, <span class="s">'Hello '</span>, name);</pre>
+      <p>Key JSX rules: use <code>className</code> not <code>class</code>, wrap expressions in <code>{}</code>, return a single root (or a <code>&lt;&gt;…&lt;/&gt;</code> fragment), and self-close empty tags.</p>
+    </section>
+
+    <!-- 5 -->
+    <section id="components">
+      <div class="sec-head"><span class="num">05</span><h2>Functional Components &amp; Props</h2></div>
+      <p><strong>Functional components</strong> are JavaScript functions that take <code>props</code> and return JSX. They are the modern standard; hooks give them state and lifecycle.</p>
+      <p><strong>Props</strong> are inputs passed from parent to child. They are <span class="term">read-only</span> — a component must never mutate its own props.</p>
+<pre><span class="k">function</span> <span class="f">Greeting</span>({ name, role = <span class="s">'guest'</span> }) {
+  <span class="k">return</span> &lt;p&gt;Hi {name}, role: {role}&lt;/p&gt;;
+}
+
+<span class="c">// Usage — data flows down</span>
+&lt;Greeting name=<span class="s">"Ada"</span> role=<span class="s">"admin"</span> /&gt;
+
+<span class="c">// Children prop</span>
+<span class="k">function</span> <span class="f">Card</span>({ children }) { <span class="k">return</span> &lt;div className=<span class="s">"card"</span>&gt;{children}&lt;/div&gt;; }</pre>
+    </section>
+
+    <!-- 6 -->
+    <section id="state">
+      <div class="sec-head"><span class="num">06</span><h2>State</h2></div>
+      <p><strong>State</strong> is data owned and managed <em>inside</em> a component that can change over time. Unlike props, it's mutable (through a setter) and updating it triggers a re-render.</p>
+      <table>
+        <tr><th></th><th>Props</th><th>State</th></tr>
+        <tr><td>Source</td><td>Passed from parent</td><td>Internal to component</td></tr>
+        <tr><td>Mutable?</td><td>No (read-only)</td><td>Yes (via setter)</td></tr>
+        <tr><td>Triggers re-render</td><td>When parent passes new</td><td>On every update</td></tr>
+      </table>
+    </section>
+
+    <!-- 7 -->
+    <section id="usestate">
+      <div class="sec-head"><span class="num">07</span><h2>useState</h2></div>
+      <p>Adds local state to a function component. Returns a pair: the current value and a setter. Calling the setter schedules a re-render.</p>
+<pre><span class="k">function</span> <span class="f">Counter</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
+
+  <span class="c">// ❗ Use the updater form when next value depends on previous</span>
+  <span class="k">const</span> inc = () =&gt; <span class="f">setCount</span>(prev =&gt; prev + <span class="n">1</span>);
+
+  <span class="k">return</span> &lt;button onClick={inc}&gt;{count}&lt;/button&gt;;
+}</pre>
+      <div class="callout warn">State updates are <b>asynchronous and batched</b>. Calling <code>setCount(count+1)</code> three times in a row only adds 1 — use <code>setCount(p =&gt; p+1)</code> to add 3.</div>
+      <div class="callout">Never mutate state directly. For objects/arrays, create a new reference: <code>setUser({...user, name})</code>, <code>setItems([...items, x])</code>.</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="useeffect">
+      <div class="sec-head"><span class="num">08</span><h2>useEffect</h2></div>
+      <p>Runs <strong>side effects</strong> (data fetching, subscriptions, timers, manual DOM work) after the component renders. The dependency array controls when it re-runs, and the returned function cleans up.</p>
+<pre><span class="f">useEffect</span>(() =&gt; {
+  <span class="k">const</span> id = <span class="f">setInterval</span>(tick, <span class="n">1000</span>);
+  <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id);   <span class="c">// cleanup: on unmount / before re-run</span>
+}, []);                            <span class="c">// [] → run once on mount</span></pre>
+      <table>
+        <tr><th>Deps</th><th>When the effect runs</th></tr>
+        <tr><td>omitted</td><td>After <b>every</b> render</td></tr>
+        <tr><td><code>[]</code></td><td>Once, after the first render (mount)</td></tr>
+        <tr><td><code>[a, b]</code></td><td>On mount + whenever <code>a</code> or <code>b</code> changes</td></tr>
+      </table>
+      <h3>Why it can cause infinite loops</h3>
+<pre><span class="c">// ❌ Effect sets state that's in its own deps → render → effect → forever</span>
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="f">setCount</span>(count + <span class="n">1</span>);
+}, [count]);
+
+<span class="c">// ❌ New object/array reference every render is a "changed" dep</span>
+<span class="f">useEffect</span>(() =&gt; {/*...*/}, [{ id: <span class="n">1</span> }]); <span class="c">// new object each time</span></pre>
+      <div class="callout good">Fix: remove the self-updating dependency, or stabilize references with <code>useMemo</code>/<code>useCallback</code>, or use the functional updater.</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="usememo">
+      <div class="sec-head"><span class="num">09</span><h2>useMemo</h2></div>
+      <p>Memoizes the <strong>result of an expensive calculation</strong>, recomputing only when its dependencies change. Use it to avoid redoing heavy work on every render.</p>
+<pre><span class="k">const</span> sortedList = <span class="f">useMemo</span>(() =&gt; {
+  <span class="k">return</span> items.<span class="f">slice</span>().<span class="f">sort</span>(expensiveCompare); <span class="c">// only re-runs when items change</span>
+}, [items]);</pre>
+      <div class="callout warn">Don't over-use it. Memoization has its own cost — reserve it for genuinely expensive computations or values used as dependencies/props elsewhere.</div>
+    </section>
+
+    <!-- 10 -->
+    <section id="usecallback">
+      <div class="sec-head"><span class="num">10</span><h2>useCallback</h2></div>
+      <p>Memoizes a <strong>function reference</strong> so it stays the same between renders (unless deps change). Most useful when passing callbacks to <code>React.memo</code>-wrapped children, so they don't re-render due to a new function identity.</p>
+<pre><span class="k">const</span> handleClick = <span class="f">useCallback</span>(() =&gt; {
+  <span class="f">doSomething</span>(id);
+}, [id]);   <span class="c">// stable identity unless id changes</span>
+
+<span class="c">// Equivalent relationship:</span>
+<span class="c">// useCallback(fn, deps)  ===  useMemo(() =&gt; fn, deps)</span></pre>
+      <table>
+        <tr><th></th><th>useMemo</th><th>useCallback</th></tr>
+        <tr><td>Caches</td><td>A computed <b>value</b></td><td>A <b>function</b></td></tr>
+        <tr><td>Returns</td><td><code>fn()</code> result</td><td><code>fn</code> itself</td></tr>
+      </table>
+    </section>
+
+    <!-- 11 -->
+    <section id="useref">
+      <div class="sec-head"><span class="num">11</span><h2>useRef</h2></div>
+      <p>Returns a mutable object <code>{ current }</code> that <strong>persists across renders without causing a re-render</strong> when changed. Two main uses: accessing DOM nodes, and storing mutable values (timers, previous values).</p>
+<pre><span class="c">// 1) DOM access</span>
+<span class="k">function</span> <span class="f">Search</span>() {
+  <span class="k">const</span> inputRef = <span class="f">useRef</span>(<span class="k">null</span>);
+  <span class="f">useEffect</span>(() =&gt; inputRef.current.<span class="f">focus</span>(), []);
+  <span class="k">return</span> &lt;input ref={inputRef} /&gt;;
+}
+
+<span class="c">// 2) Mutable value that shouldn't trigger renders</span>
+<span class="k">const</span> renderCount = <span class="f">useRef</span>(<span class="n">0</span>);
+renderCount.current++;  <span class="c">// updating .current does NOT re-render</span></pre>
+    </section>
+
+    <!-- 12 -->
+    <section id="usecontext">
+      <div class="sec-head"><span class="num">12</span><h2>useContext</h2></div>
+      <p>Reads a value from a Context provider without passing props through every level (<em>prop drilling</em>). Consumers re-render when the provider's value changes.</p>
+<pre><span class="k">const</span> ThemeContext = <span class="f">createContext</span>(<span class="s">'light'</span>);
+
+<span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">return</span> (
+    &lt;ThemeContext.Provider value=<span class="s">"dark"</span>&gt;
+      &lt;Toolbar /&gt;
+    &lt;/ThemeContext.Provider&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">Toolbar</span>() {
+  <span class="k">const</span> theme = <span class="f">useContext</span>(ThemeContext); <span class="c">// 'dark' — no props needed</span>
+  <span class="k">return</span> &lt;div className={theme} /&gt;;
+}</pre>
+    </section>
+
+    <!-- 13 -->
+    <section id="usereducer">
+      <div class="sec-head"><span class="num">13</span><h2>useReducer</h2></div>
+      <p>Manages state with a <strong>reducer</strong> function <code>(state, action) =&gt; newState</code>. Preferred over <code>useState</code> when state is complex, has many sub-values, or the next state depends on the previous in structured ways.</p>
+<pre><span class="k">function</span> <span class="f">reducer</span>(state, action) {
+  <span class="k">switch</span> (action.type) {
+    <span class="k">case</span> <span class="s">'inc'</span>:   <span class="k">return</span> { count: state.count + <span class="n">1</span> };
+    <span class="k">case</span> <span class="s">'reset'</span>: <span class="k">return</span> { count: <span class="n">0</span> };
+    <span class="k">default</span>:      <span class="k">return</span> state;
+  }
+}
+
+<span class="k">function</span> <span class="f">Counter</span>() {
+  <span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(reducer, { count: <span class="n">0</span> });
+  <span class="k">return</span> &lt;button onClick={() =&gt; <span class="f">dispatch</span>({ type: <span class="s">'inc'</span> })}&gt;{state.count}&lt;/button&gt;;
+}</pre>
+    </section>
+
+    <!-- 14 -->
+    <section id="customhooks">
+      <div class="sec-head"><span class="num">14</span><h2>Custom Hooks</h2></div>
+      <p>A <strong>custom hook</strong> is a reusable function whose name starts with <code>use</code> and which calls other hooks. It extracts stateful logic so it can be shared across components.</p>
+<pre><span class="k">function</span> <span class="f">useDebounce</span>(value, delay = <span class="n">500</span>) {
+  <span class="k">const</span> [debounced, setDebounced] = <span class="f">useState</span>(value);
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> id = <span class="f">setTimeout</span>(() =&gt; <span class="f">setDebounced</span>(value), delay);
+    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(id);
+  }, [value, delay]);
+  <span class="k">return</span> debounced;
+}
+
+<span class="c">// Usage</span>
+<span class="k">const</span> query = <span class="f">useDebounce</span>(searchTerm, <span class="n">300</span>);</pre>
+    </section>
+
+    <!-- 15 -->
+    <section id="rerender">
+      <div class="sec-head"><span class="num">15</span><h2>Re-rendering</h2></div>
+      <p>A component re-renders when any of these happen: its <strong>state</strong> changes, its <strong>props</strong> change, its <strong>parent re-renders</strong>, or a <strong>context</strong> it consumes updates.</p>
+      <div class="callout warn">By default, when a parent re-renders, <b>all of its children re-render too</b> — even if their props didn't change. The fix is <code>React.memo</code> plus stable props.</div>
+      <h3>Common causes of unnecessary re-renders</h3>
+<pre><span class="c">// ❌ New object/array/function reference each render</span>
+&lt;Child style={{ color: <span class="s">'red'</span> }} /&gt;        <span class="c">// new object every time</span>
+&lt;Child onClick={() =&gt; <span class="f">go</span>()} /&gt;             <span class="c">// new function every time</span>
+
+<span class="c">// ✅ Stabilize them</span>
+<span class="k">const</span> style = <span class="f">useMemo</span>(() =&gt; ({ color: <span class="s">'red'</span> }), []);
+<span class="k">const</span> onClick = <span class="f">useCallback</span>(() =&gt; <span class="f">go</span>(), []);</pre>
+    </section>
+
+    <!-- 16 -->
+    <section id="memo">
+      <div class="sec-head"><span class="num">16</span><h2>React.memo</h2></div>
+      <p>A higher-order component that <strong>skips re-rendering</strong> a component when its props are shallow-equal to the previous props. It only helps if you also keep those props referentially stable.</p>
+<pre><span class="k">const</span> Child = <span class="f">React</span>.<span class="f">memo</span>(<span class="k">function</span> <span class="f">Child</span>({ value }) {
+  <span class="f">console</span>.<span class="f">log</span>(<span class="s">'render'</span>);
+  <span class="k">return</span> &lt;div&gt;{value}&lt;/div&gt;;
+});
+<span class="c">// Re-renders only when `value` actually changes (shallow compare)</span></pre>
+      <div class="callout">Pair <code>React.memo</code> children with <code>useCallback</code>/<code>useMemo</code> props, otherwise a fresh function/object reference defeats the memoization.</div>
+    </section>
+
+    <!-- 17 -->
+    <section id="strict">
+      <div class="sec-head"><span class="num">17</span><h2>Strict Mode</h2></div>
+      <p><code>&lt;StrictMode&gt;</code> is a development-only tool that helps catch problems. It intentionally <strong>double-invokes</strong> render functions, effects, and reducers to surface impure logic and missing effect cleanups. It renders nothing and has <em>no effect in production</em>.</p>
+<pre>&lt;StrictMode&gt;
+  &lt;App /&gt;
+&lt;/StrictMode&gt;
+<span class="c">// In dev you may see effects run twice — that's intentional,</span>
+<span class="c">// nudging you to write proper cleanup and idempotent effects.</span></pre>
+    </section>
+
+    <!-- 18 -->
+    <section id="keys">
+      <div class="sec-head"><span class="num">18</span><h2>Keys in List Rendering</h2></div>
+      <p><strong>Keys</strong> give list items a stable identity so the diffing algorithm can match them across renders — preserving component state and minimizing DOM operations.</p>
+<pre><span class="c">// ✅ Stable unique id</span>
+{users.<span class="f">map</span>(u =&gt; &lt;Row key={u.id} user={u} /&gt;)}
+
+<span class="c">// ❌ Index as key breaks on reorder/insert/delete</span>
+{users.<span class="f">map</span>((u, i) =&gt; &lt;Row key={i} user={u} /&gt;)}</pre>
+      <div class="callout warn">Using array <b>index</b> as key causes bugs when the list reorders or items are inserted/removed — React mismatches elements and state "sticks" to the wrong row.</div>
+    </section>
+
+    <!-- 19 -->
+    <section id="statemgmt">
+      <div class="sec-head"><span class="num">19</span><h2>State Management — Context vs Redux</h2></div>
+      <p><strong>Context API</strong> is built into React and shares a value across the tree without prop drilling. It's ideal for low-frequency global data (theme, auth, locale). Downside: every consumer re-renders when the provider value changes.</p>
+      <p><strong>Redux</strong> is a predictable state container with a single store, middleware, DevTools time-travel, and selective subscriptions — better suited to large, frequently-updated, interconnected state.</p>
+      <table>
+        <tr><th></th><th>Context API</th><th>Redux (Toolkit)</th></tr>
+        <tr><td>Built-in</td><td>✅</td><td>External library</td></tr>
+        <tr><td>Update logic</td><td>You provide it</td><td>Reducers + actions</td></tr>
+        <tr><td>Re-renders</td><td>All consumers</td><td>Selective (selectors)</td></tr>
+        <tr><td>Middleware / DevTools</td><td>❌</td><td>✅</td></tr>
+        <tr><td>Best for</td><td>Simple global values</td><td>Complex app state</td></tr>
+      </table>
+    </section>
+
+    <!-- 20 -->
+    <section id="redux">
+      <div class="sec-head"><span class="num">20</span><h2>Redux Toolkit, Flow &amp; Middleware</h2></div>
+      <h3>Redux data flow (one-way)</h3>
+      <p><span class="term">UI dispatches an Action → Reducer (pure function) computes new State → Store updates → subscribed components re-render.</span></p>
+      <h3>Redux Toolkit (the modern standard)</h3>
+<pre><span class="k">import</span> { createSlice, configureStore } <span class="k">from</span> <span class="s">'@reduxjs/toolkit'</span>;
+
+<span class="k">const</span> counter = <span class="f">createSlice</span>({
+  name: <span class="s">'counter'</span>,
+  initialState: { value: <span class="n">0</span> },
+  reducers: {
+    <span class="f">increment</span>: (state) =&gt; { state.value++; }, <span class="c">// Immer lets us "mutate" safely</span>
+    <span class="f">addBy</span>: (state, action) =&gt; { state.value += action.payload; },
+  },
+});
+
+<span class="k">export</span> <span class="k">const</span> { increment, addBy } = counter.actions;
+<span class="k">export</span> <span class="k">const</span> store = <span class="f">configureStore</span>({ reducer: { counter: counter.reducer } });</pre>
+      <h3>Middleware</h3>
+      <p>Sits between <code>dispatch</code> and the reducer to handle async or side effects (<code>thunk</code> by default, plus <code>saga</code>, RTK Query, logging). Flow: <code>dispatch → middleware → reducer</code>.</p>
+      <h3>Redux Persist</h3>
+      <p>Serializes the store to storage (e.g. <code>localStorage</code>) and rehydrates it on reload, so state survives a page refresh.</p>
+    </section>
+
+    <!-- 21 -->
+    <section id="forms">
+      <div class="sec-head"><span class="num">21</span><h2>Forms</h2></div>
+      <h3>Controlled vs Uncontrolled</h3>
+<pre><span class="c">// Controlled — value lives in React state</span>
+<span class="k">function</span> <span class="f">Controlled</span>() {
+  <span class="k">const</span> [val, setVal] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">return</span> &lt;input value={val} onChange={e =&gt; <span class="f">setVal</span>(e.target.value)} /&gt;;
+}
+
+<span class="c">// Uncontrolled — DOM holds value, read via ref</span>
+<span class="k">function</span> <span class="f">Uncontrolled</span>() {
+  <span class="k">const</span> ref = <span class="f">useRef</span>();
+  <span class="k">const</span> submit = () =&gt; <span class="f">console</span>.<span class="f">log</span>(ref.current.value);
+  <span class="k">return</span> &lt;input ref={ref} /&gt;;
+}</pre>
+      <table>
+        <tr><th>Library</th><th>Approach</th><th>Notes</th></tr>
+        <tr><td>Formik</td><td>Controlled</td><td>Manages values/errors/touched; re-renders per keystroke</td></tr>
+        <tr><td>React Hook Form</td><td>Uncontrolled (refs)</td><td>Minimal re-renders, fast, <code>register</code> + <code>handleSubmit</code></td></tr>
+        <tr><td>Yup</td><td>Schema validation</td><td>Define shape + rules, plug into Formik / RHF</td></tr>
+      </table>
+<pre><span class="c">// React Hook Form + Yup</span>
+<span class="k">const</span> schema = yup.<span class="f">object</span>({ email: yup.<span class="f">string</span>().<span class="f">email</span>().<span class="f">required</span>() });
+<span class="k">const</span> { register, handleSubmit, formState: { errors } } =
+  <span class="f">useForm</span>({ resolver: <span class="f">yupResolver</span>(schema) });</pre>
+    </section>
+
+    <!-- 22 -->
+    <section id="perf">
+      <div class="sec-head"><span class="num">22</span><h2>Performance</h2></div>
+      <h3>Debouncing vs Throttling</h3>
+<pre><span class="c">// Debounce — run only after activity STOPS for N ms (search input)</span>
+<span class="k">function</span> <span class="f">debounce</span>(fn, delay) {
+  <span class="k">let</span> t;
+  <span class="k">return</span> (...args) =&gt; {
+    <span class="f">clearTimeout</span>(t);
+    t = <span class="f">setTimeout</span>(() =&gt; <span class="f">fn</span>(...args), delay);
+  };
+}
+
+<span class="c">// Throttle — run at most ONCE per N ms during activity (scroll)</span>
+<span class="k">function</span> <span class="f">throttle</span>(fn, limit) {
+  <span class="k">let</span> wait = <span class="k">false</span>;
+  <span class="k">return</span> (...args) =&gt; {
+    <span class="k">if</span> (!wait) {
+      <span class="f">fn</span>(...args);
+      wait = <span class="k">true</span>;
+      <span class="f">setTimeout</span>(() =&gt; (wait = <span class="k">false</span>), limit);
+    }
+  };
+}</pre>
+      <h3>Lazy Loading &amp; Code Splitting</h3>
+<pre><span class="k">const</span> Dashboard = <span class="f">React</span>.<span class="f">lazy</span>(() =&gt; <span class="f">import</span>(<span class="s">'./Dashboard'</span>));
+
+&lt;Suspense fallback={&lt;Spinner /&gt;}&gt;
+  &lt;Dashboard /&gt;       <span class="c">// loaded on demand → smaller initial bundle</span>
+&lt;/Suspense&gt;</pre>
+      <p>Other techniques: <strong>memoization</strong> (<code>React.memo</code>/<code>useMemo</code>/<code>useCallback</code>), <strong>virtualization/windowing</strong> (render only visible rows with react-window), and <strong>infinite scroll</strong> (load more as the user nears the bottom via <code>IntersectionObserver</code>).</p>
+    </section>
+
+    <!-- 23 -->
+    <section id="advanced">
+      <div class="sec-head"><span class="num">23</span><h2>Advanced Patterns</h2></div>
+      <h3>HOC (Higher-Order Component)</h3>
+<pre><span class="k">function</span> <span class="f">withLogger</span>(Wrapped) {
+  <span class="k">return</span> <span class="k">function</span>(props) {
+    <span class="f">useEffect</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'mounted'</span>), []);
+    <span class="k">return</span> &lt;Wrapped {...props} /&gt;;
+  };
+}
+<span class="k">const</span> EnhancedButton = <span class="f">withLogger</span>(Button);</pre>
+      <h3>Render Props</h3>
+<pre>&lt;DataProvider render={data =&gt; &lt;Chart data={data} /&gt;} /&gt;
+<span class="c">// component calls the function prop with data it manages</span></pre>
+      <h3>Error Boundaries</h3>
+<pre><span class="k">class</span> <span class="f">ErrorBoundary</span> <span class="k">extends</span> <span class="f">React</span>.Component {
+  state = { hasError: <span class="k">false</span> };
+  <span class="k">static</span> <span class="f">getDerivedStateFromError</span>() { <span class="k">return</span> { hasError: <span class="k">true</span> }; }
+  <span class="f">componentDidCatch</span>(error, info) { <span class="f">logError</span>(error, info); }
+  <span class="f">render</span>() {
+    <span class="k">return</span> <span class="k">this</span>.state.hasError ? &lt;Fallback /&gt; : <span class="k">this</span>.props.children;
+  }
+}</pre>
+      <div class="callout">Error boundaries catch errors during <b>rendering</b> of their children — not in event handlers or async code (handle those with try/catch).</div>
+      <h3>Portals</h3>
+<pre><span class="f">ReactDOM</span>.<span class="f">createPortal</span>(
+  &lt;Modal /&gt;,
+  document.<span class="f">getElementById</span>(<span class="s">'modal-root'</span>) <span class="c">// renders outside parent DOM, keeps React context</span>
+);</pre>
+      <h3>Suspense</h3>
+<pre>&lt;Suspense fallback={&lt;Loading /&gt;}&gt;
+  &lt;LazyComponent /&gt;   <span class="c">// shows fallback while children load</span>
+&lt;/Suspense&gt;</pre>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>React deep dive · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

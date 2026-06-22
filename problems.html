@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Problems & Interview Q&A</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">FE <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html" class="active">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#react-q">React Questions</a>
+    <a href="#next-q">Next.js Questions</a>
+    <a href="#code-q">Coding Problems</a>
+    <a href="#c-debounce">· Debounce</a>
+    <a href="#c-throttle">· Throttle</a>
+    <a href="#c-deepclone">· Deep Clone</a>
+    <a href="#c-flatten">· Flatten Array</a>
+    <a href="#c-memoize">· Memoize</a>
+    <a href="#c-curry">· Currying</a>
+    <a href="#c-promiseall">· Promise.all</a>
+    <a href="#c-dedupe">· Dedupe</a>
+    <a href="#c-groupby">· Group By</a>
+    <a href="#c-counter">· useState Counter Bug</a>
+    <a href="#c-fetch">· useFetch Hook</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>Problems &amp; Interview Q&amp;A</h1>
+      <p class="lead">The questions asked most often, with detailed answers — plus classic coding problems with solutions.</p>
+    </div>
+
+    <!-- ===== REACT QUESTIONS ===== -->
+    <section id="react-q">
+      <div class="sec-head"><span class="num">01</span><h2>Frequently Asked — React</h2></div>
+
+      <div class="qa">
+        <div class="q">What happens when state changes?</div>
+        <div class="a"><p>React marks the component as needing an update and schedules a re-render. It runs the component function again to build a new Virtual DOM tree, diffs it against the previous tree (reconciliation), and applies only the minimal changes to the Real DOM. Updates are <strong>batched</strong> and processed asynchronously for efficiency.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Why does React re-render?</div>
+        <div class="a"><p>To keep the UI in sync with the underlying data. A re-render is triggered by exactly four things: a <strong>state</strong> change, a <strong>prop</strong> change, a <strong>parent</strong> re-rendering, or a subscribed <strong>context</strong> value changing.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What causes unnecessary re-renders?</div>
+        <div class="a"><p>The usual culprits: creating new object/array/function references inline each render (a "new" prop every time), parents re-rendering children that don't use <code>React.memo</code>, putting too much into one Context, unstable list keys, and storing derived data in state instead of computing it during render.</p>
+<pre><span class="c">// ❌ new object + new function each render</span>
+&lt;Child style={{ m: <span class="n">8</span> }} onClick={() =&gt; <span class="f">go</span>()} /&gt;
+<span class="c">// ✅ stabilize</span>
+<span class="k">const</span> style = <span class="f">useMemo</span>(() =&gt; ({ m: <span class="n">8</span> }), []);
+<span class="k">const</span> onClick = <span class="f">useCallback</span>(() =&gt; <span class="f">go</span>(), []);</pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Difference between useMemo and useCallback?</div>
+        <div class="a"><p><code>useMemo</code> caches a computed <strong>value</strong>; <code>useCallback</code> caches a <strong>function reference</strong>. They're related: <code>useCallback(fn, deps)</code> is exactly <code>useMemo(() =&gt; fn, deps)</code>. Use <code>useMemo</code> for expensive calculations, <code>useCallback</code> for stable callbacks passed to memoized children.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Why use keys in list rendering?</div>
+        <div class="a"><p>Keys give each list item a stable identity so the diffing algorithm can track items across renders — matching, reordering, and preserving their state instead of re-creating DOM. Never use the array <strong>index</strong> as a key for dynamic lists, because reordering or inserting breaks the mapping and state attaches to the wrong item.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is React Reconciliation?</div>
+        <div class="a"><p>The algorithm React uses to determine what changed between two renders. It compares the new Virtual DOM with the previous one and updates the Real DOM with only the differences, using an ~O(n) heuristic (same type → update props; different type → replace subtree; lists → match by key).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Explain the Virtual DOM.</div>
+        <div class="a"><p>A lightweight in-memory JavaScript representation of the UI. React updates this virtual tree first, diffs it against the prior version, and batches the minimal set of real-DOM mutations — avoiding the cost of manipulating the actual DOM repeatedly.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is React Fiber?</div>
+        <div class="a"><p>React's reconciliation engine (since v16). It breaks rendering into small, interruptible units of work so React can pause, resume, prioritize, or abort rendering. This enables concurrent features, Suspense, and keeps the UI responsive during large updates.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How does useEffect work?</div>
+        <div class="a"><p>It runs a side-effect function <em>after</em> the component renders and the DOM is committed. The dependency array controls when it re-runs (<code>[]</code> = once on mount; <code>[a]</code> = when <code>a</code> changes; omitted = every render). An optional returned cleanup function runs before the next effect and on unmount.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Why can useEffect cause infinite loops?</div>
+        <div class="a"><p>If the effect updates a piece of state that is also in its dependency array, each run causes a re-render which re-runs the effect — forever. The same happens when a dependency is a new object/array/function reference created every render. Fix by removing the self-updating dep, stabilizing references, or using the functional updater <code>setX(prev =&gt; ...)</code>.</p>
+<pre><span class="c">// ❌ infinite loop</span>
+<span class="f">useEffect</span>(() =&gt; { <span class="f">setCount</span>(count + <span class="n">1</span>); }, [count]);</pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is a stale closure?</div>
+        <div class="a"><p>When a function captures variables from the render in which it was created and later "sees" those outdated values. Common inside <code>useEffect</code>, <code>setTimeout</code>, or event handlers that reference state with an empty deps array. Fix with correct dependencies or the functional updater so you always read the latest value.</p>
+<pre><span class="c">// ❌ logs the count from the first render forever</span>
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(count), <span class="n">1000</span>);
+  <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id);
+}, []); <span class="c">// count is captured stale</span>
+
+<span class="c">// ✅ functional updater reads fresh value</span>
+<span class="f">setCount</span>(prev =&gt; prev + <span class="n">1</span>);</pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is prop drilling?</div>
+        <div class="a"><p>Passing props down through several intermediate components that don't use them, just to reach a deeply nested child. It clutters the tree and makes refactoring hard. Solved with the Context API for shared values or a state manager like Redux.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Context API vs Redux?</div>
+        <div class="a"><p>Context is a built-in mechanism to <em>transport</em> a value through the tree without prop drilling — but it has no update logic and re-renders all consumers when the value changes, so it suits simple, low-frequency global data (theme, auth, locale). Redux is a full predictable state container with a single store, middleware, DevTools, and selective subscriptions — better for large, frequently-updated, interconnected application state.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== NEXT QUESTIONS ===== -->
+    <section id="next-q">
+      <div class="sec-head"><span class="num">02</span><h2>Frequently Asked — Next.js</h2></div>
+
+      <div class="qa">
+        <div class="q">SSR vs CSR vs SSG vs ISR?</div>
+        <div class="a"><p><strong>SSR</strong>: HTML built on the server for every request — always fresh, good for personalized pages. <strong>CSR</strong>: rendered in the browser after JS loads — good for interactive apps behind auth. <strong>SSG</strong>: HTML built once at build time — fastest, ideal for static content. <strong>ISR</strong>: static pages that are regenerated in the background after a <code>revalidate</code> interval — static speed with periodic freshness.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Server Component vs Client Component?</div>
+        <div class="a"><p>Server Components (the default) run only on the server, can fetch data and access secrets directly, and ship zero JS to the browser — but they can't use state, effects, or event handlers. Client Components (marked <code>'use client'</code>) run in the browser and support interactivity. Best practice: keep things on the server and push <code>'use client'</code> to the leaves that need it.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is hydration?</div>
+        <div class="a"><p>After the server sends static HTML, React runs on the client to attach event listeners and reconnect state, making the static markup interactive. The user sees content instantly (server HTML) and interactivity turns on once JS loads. A "hydration mismatch" occurs if the server and first client render differ (e.g. using <code>Date.now()</code> or <code>window</code> during render).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is middleware?</div>
+        <div class="a"><p>Code in <code>middleware.js</code> that runs on the Edge <em>before</em> a request completes. It's used for authentication gating, redirects, rewrites, geolocation, and A/B testing. It returns <code>NextResponse.next()</code>, <code>.redirect()</code>, or <code>.rewrite()</code>.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is revalidation?</div>
+        <div class="a"><p>Refreshing cached or statically-generated content. Time-based revalidation uses <code>revalidate</code> (the ISR interval); on-demand revalidation uses <code>revalidatePath()</code> or <code>revalidateTag()</code> after a mutation to invalidate specific cached content immediately.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How does caching work?</div>
+        <div class="a"><p>Next.js caches at multiple layers: the <strong>Data Cache</strong> (results of <code>fetch</code>, controlled by <code>cache</code>/<code>revalidate</code>), the <strong>Full Route Cache</strong> (rendered output of static routes), and the client-side <strong>Router Cache</strong> (visited routes for instant navigation). <code>revalidate</code> and the cache options control freshness.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How do you protect routes?</div>
+        <div class="a"><p>Check the session/token in middleware and redirect unauthenticated users to <code>/login</code>. For defense in depth, also verify authentication inside Server Components and Server Actions, and enforce role-based authorization before returning any protected data.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How do you improve SEO?</div>
+        <div class="a"><p>Use server rendering (SSR/SSG) so crawlers receive full HTML, the Metadata API for titles/descriptions/Open Graph tags, semantic HTML, <code>next/image</code> and <code>next/font</code> for strong Core Web Vitals, plus a sitemap, robots file, and structured data.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Why is Next.js faster than plain React?</div>
+        <div class="a"><p>It pre-renders HTML on the server (SSR/SSG/ISR) so content appears before JS loads, ships less client JavaScript via Server Components and automatic code-splitting, and optimizes images, fonts, and caching out of the box. A plain React SPA ships one large bundle and renders everything client-side, leaving users with a blank screen until the JS executes.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== CODING PROBLEMS ===== -->
+    <section id="code-q">
+      <div class="sec-head"><span class="num">03</span><h2>Classic Coding Problems</h2></div>
+      <p class="lead">The implementation questions that come up again and again in frontend interviews.</p>
+    </section>
+
+    <section id="c-debounce">
+      <div class="sec-head"><span class="num">04</span><h2>Implement Debounce</h2></div>
+      <p>Delay running a function until the user has stopped triggering it for <code>delay</code> ms. Used for search-as-you-type and resize handlers.</p>
+<pre><span class="k">function</span> <span class="f">debounce</span>(fn, delay) {
+  <span class="k">let</span> timer;
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="f">clearTimeout</span>(timer);
+    timer = <span class="f">setTimeout</span>(() =&gt; fn.<span class="f">apply</span>(<span class="k">this</span>, args), delay);
+  };
+}
+
+<span class="c">// Usage</span>
+<span class="k">const</span> onSearch = <span class="f">debounce</span>((q) =&gt; <span class="f">fetchResults</span>(q), <span class="n">300</span>);
+input.<span class="f">addEventListener</span>(<span class="s">'input'</span>, (e) =&gt; <span class="f">onSearch</span>(e.target.value));</pre>
+    </section>
+
+    <section id="c-throttle">
+      <div class="sec-head"><span class="num">05</span><h2>Implement Throttle</h2></div>
+      <p>Run a function at most once every <code>limit</code> ms during continuous activity. Used for scroll and mousemove.</p>
+<pre><span class="k">function</span> <span class="f">throttle</span>(fn, limit) {
+  <span class="k">let</span> waiting = <span class="k">false</span>;
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="k">if</span> (!waiting) {
+      fn.<span class="f">apply</span>(<span class="k">this</span>, args);
+      waiting = <span class="k">true</span>;
+      <span class="f">setTimeout</span>(() =&gt; (waiting = <span class="k">false</span>), limit);
+    }
+  };
+}
+
+<span class="c">// Usage</span>
+window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, <span class="f">throttle</span>(onScroll, <span class="n">200</span>));</pre>
+      <div class="callout"><b>Debounce vs throttle:</b> debounce waits for a pause (last call wins); throttle enforces a steady max rate (regular intervals).</div>
+    </section>
+
+    <section id="c-deepclone">
+      <div class="sec-head"><span class="num">06</span><h2>Deep Clone an Object</h2></div>
+      <p>Create a fully independent copy where nested objects aren't shared by reference.</p>
+<pre><span class="c">// Modern built-in (best for most cases)</span>
+<span class="k">const</span> copy = <span class="f">structuredClone</span>(obj); <span class="c">// handles Date, Map, Set, nested</span>
+
+<span class="c">// Manual recursive version (interview favorite)</span>
+<span class="k">function</span> <span class="f">deepClone</span>(value) {
+  <span class="k">if</span> (value === <span class="k">null</span> || <span class="k">typeof</span> value !== <span class="s">'object'</span>) <span class="k">return</span> value;
+  <span class="k">if</span> (<span class="f">Array</span>.<span class="f">isArray</span>(value)) <span class="k">return</span> value.<span class="f">map</span>(deepClone);
+  <span class="k">return</span> <span class="f">Object</span>.<span class="f">fromEntries</span>(
+    <span class="f">Object</span>.<span class="f">entries</span>(value).<span class="f">map</span>(([k, v]) =&gt; [k, <span class="f">deepClone</span>(v)])
+  );
+}</pre>
+    </section>
+
+    <section id="c-flatten">
+      <div class="sec-head"><span class="num">07</span><h2>Flatten a Nested Array</h2></div>
+<pre><span class="c">// Built-in</span>
+[<span class="n">1</span>, [<span class="n">2</span>, [<span class="n">3</span>, [<span class="n">4</span>]]]].<span class="f">flat</span>(Infinity); <span class="c">// [1, 2, 3, 4]</span>
+
+<span class="c">// Manual recursive</span>
+<span class="k">function</span> <span class="f">flatten</span>(arr) {
+  <span class="k">return</span> arr.<span class="f">reduce</span>((acc, item) =&gt;
+    <span class="f">Array</span>.<span class="f">isArray</span>(item)
+      ? acc.<span class="f">concat</span>(<span class="f">flatten</span>(item))
+      : acc.<span class="f">concat</span>(item),
+  []);
+}</pre>
+    </section>
+
+    <section id="c-memoize">
+      <div class="sec-head"><span class="num">08</span><h2>Implement Memoize</h2></div>
+      <p>Cache a pure function's results so repeated calls with the same arguments are instant.</p>
+<pre><span class="k">function</span> <span class="f">memoize</span>(fn) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="k">const</span> key = <span class="f">JSON</span>.<span class="f">stringify</span>(args);
+    <span class="k">if</span> (cache.<span class="f">has</span>(key)) <span class="k">return</span> cache.<span class="f">get</span>(key);
+    <span class="k">const</span> result = fn.<span class="f">apply</span>(<span class="k">this</span>, args);
+    cache.<span class="f">set</span>(key, result);
+    <span class="k">return</span> result;
+  };
+}
+
+<span class="k">const</span> slowSquare = (n) =&gt; { <span class="c">/* expensive */</span> <span class="k">return</span> n * n; };
+<span class="k">const</span> fast = <span class="f">memoize</span>(slowSquare);
+<span class="f">fast</span>(<span class="n">5</span>); <span class="f">fast</span>(<span class="n">5</span>); <span class="c">// second call hits cache</span></pre>
+    </section>
+
+    <section id="c-curry">
+      <div class="sec-head"><span class="num">09</span><h2>Currying</h2></div>
+      <p>Transform <code>f(a, b, c)</code> into <code>f(a)(b)(c)</code> — calling one argument at a time.</p>
+<pre><span class="k">function</span> <span class="f">curry</span>(fn) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
+    <span class="k">if</span> (args.length &gt;= fn.length) <span class="k">return</span> fn.<span class="f">apply</span>(<span class="k">this</span>, args);
+    <span class="k">return</span> (...next) =&gt; <span class="f">curried</span>.<span class="f">apply</span>(<span class="k">this</span>, [...args, ...next]);
+  };
+}
+
+<span class="k">const</span> add = (a, b, c) =&gt; a + b + c;
+<span class="k">const</span> curried = <span class="f">curry</span>(add);
+<span class="f">curried</span>(<span class="n">1</span>)(<span class="n">2</span>)(<span class="n">3</span>);   <span class="c">// 6</span>
+<span class="f">curried</span>(<span class="n">1</span>, <span class="n">2</span>)(<span class="n">3</span>);   <span class="c">// 6</span></pre>
+    </section>
+
+    <section id="c-promiseall">
+      <div class="sec-head"><span class="num">10</span><h2>Implement Promise.all</h2></div>
+      <p>Resolve when all promises resolve; reject as soon as any one rejects.</p>
+<pre><span class="k">function</span> <span class="f">promiseAll</span>(promises) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">const</span> results = [];
+    <span class="k">let</span> completed = <span class="n">0</span>;
+
+    promises.<span class="f">forEach</span>((p, i) =&gt; {
+      <span class="f">Promise</span>.<span class="f">resolve</span>(p)
+        .<span class="f">then</span>((value) =&gt; {
+          results[i] = value;          <span class="c">// preserve order</span>
+          completed++;
+          <span class="k">if</span> (completed === promises.length) <span class="f">resolve</span>(results);
+        })
+        .<span class="f">catch</span>(reject);              <span class="c">// fail fast</span>
+    });
+  });
+}</pre>
+    </section>
+
+    <section id="c-dedupe">
+      <div class="sec-head"><span class="num">11</span><h2>Remove Duplicates</h2></div>
+<pre><span class="c">// Primitives — Set is cleanest</span>
+<span class="k">const</span> unique = [...<span class="k">new</span> <span class="f">Set</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">2</span>, <span class="n">3</span>])]; <span class="c">// [1, 2, 3]</span>
+
+<span class="c">// Array of objects — dedupe by a key</span>
+<span class="k">function</span> <span class="f">uniqueBy</span>(arr, key) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">return</span> arr.<span class="f">filter</span>((item) =&gt; {
+    <span class="k">const</span> val = item[key];
+    <span class="k">if</span> (seen.<span class="f">has</span>(val)) <span class="k">return</span> <span class="k">false</span>;
+    seen.<span class="f">add</span>(val);
+    <span class="k">return</span> <span class="k">true</span>;
+  });
+}</pre>
+    </section>
+
+    <section id="c-groupby">
+      <div class="sec-head"><span class="num">12</span><h2>Group By</h2></div>
+<pre><span class="k">function</span> <span class="f">groupBy</span>(arr, keyFn) {
+  <span class="k">return</span> arr.<span class="f">reduce</span>((acc, item) =&gt; {
+    <span class="k">const</span> key = <span class="f">keyFn</span>(item);
+    (acc[key] ||= []).<span class="f">push</span>(item);
+    <span class="k">return</span> acc;
+  }, {});
+}
+
+<span class="k">const</span> people = [
+  { name: <span class="s">'Ann'</span>, age: <span class="n">30</span> },
+  { name: <span class="s">'Bob'</span>, age: <span class="n">30</span> },
+  { name: <span class="s">'Cy'</span>,  age: <span class="n">25</span> },
+];
+<span class="f">groupBy</span>(people, (p) =&gt; p.age);
+<span class="c">// { 30: [Ann, Bob], 25: [Cy] }</span></pre>
+    </section>
+
+    <section id="c-counter">
+      <div class="sec-head"><span class="num">13</span><h2>Why does this counter only add 1?</h2></div>
+      <p>A very common React trap. Calling the setter with the current value three times batches into a single +1.</p>
+<pre><span class="c">// ❌ All three read the same stale `count`</span>
+<span class="k">const</span> handleClick = () =&gt; {
+  <span class="f">setCount</span>(count + <span class="n">1</span>);
+  <span class="f">setCount</span>(count + <span class="n">1</span>);
+  <span class="f">setCount</span>(count + <span class="n">1</span>); <span class="c">// net effect: +1</span>
+};
+
+<span class="c">// ✅ Functional updater — each gets the latest value</span>
+<span class="k">const</span> handleClick = () =&gt; {
+  <span class="f">setCount</span>(prev =&gt; prev + <span class="n">1</span>);
+  <span class="f">setCount</span>(prev =&gt; prev + <span class="n">1</span>);
+  <span class="f">setCount</span>(prev =&gt; prev + <span class="n">1</span>); <span class="c">// net effect: +3</span>
+};</pre>
+      <div class="callout">Because state updates are batched, always use the functional form when the next value depends on the previous one.</div>
+    </section>
+
+    <section id="c-fetch">
+      <div class="sec-head"><span class="num">14</span><h2>Build a useFetch Custom Hook</h2></div>
+      <p>A reusable data-fetching hook with loading and error states — and proper cleanup to avoid setting state after unmount.</p>
+<pre><span class="k">function</span> <span class="f">useFetch</span>(url) {
+  <span class="k">const</span> [data, setData]       = <span class="f">useState</span>(<span class="k">null</span>);
+  <span class="k">const</span> [loading, setLoading] = <span class="f">useState</span>(<span class="k">true</span>);
+  <span class="k">const</span> [error, setError]     = <span class="f">useState</span>(<span class="k">null</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">let</span> active = <span class="k">true</span>;
+    <span class="f">setLoading</span>(<span class="k">true</span>);
+
+    <span class="f">fetch</span>(url)
+      .<span class="f">then</span>((res) =&gt; {
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(res.status);
+        <span class="k">return</span> res.<span class="f">json</span>();
+      })
+      .<span class="f">then</span>((json) =&gt; active &amp;&amp; <span class="f">setData</span>(json))
+      .<span class="f">catch</span>((err) =&gt; active &amp;&amp; <span class="f">setError</span>(err))
+      .<span class="f">finally</span>(() =&gt; active &amp;&amp; <span class="f">setLoading</span>(<span class="k">false</span>));
+
+    <span class="k">return</span> () =&gt; { active = <span class="k">false</span>; }; <span class="c">// cleanup guards stale updates</span>
+  }, [url]);
+
+  <span class="k">return</span> { data, loading, error };
+}
+
+<span class="c">// Usage</span>
+<span class="k">const</span> { data, loading, error } = <span class="f">useFetch</span>(<span class="s">'/api/users'</span>);</pre>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>Problems &amp; interview Q&amp;A · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

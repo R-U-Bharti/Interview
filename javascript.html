@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JavaScript — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">FE <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html" class="active">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#exec">1 · Execution Context</a>
+    <a href="#callstack">2 · Call Stack</a>
+    <a href="#scope">3 · Scope & Lexical Scope</a>
+    <a href="#closures">4 · Closures</a>
+    <a href="#hoisting">5 · Hoisting</a>
+    <a href="#tdz">6 · TDZ</a>
+    <a href="#vars">7 · var / let / const</a>
+    <a href="#this">8 · this keyword</a>
+    <a href="#arrow">9 · Arrow vs Normal</a>
+    <a href="#eventloop">10 · Event Loop</a>
+    <a href="#queues">11 · Micro vs Macro Queue</a>
+    <a href="#promises">12 · Promises</a>
+    <a href="#async">13 · async / await</a>
+    <a href="#callbackhell">14 · Callback Hell</a>
+    <a href="#combinators">15 · Promise Combinators</a>
+    <a href="#arrays">16 · Array Methods</a>
+    <a href="#es6">17 · ES6+ Features</a>
+    <a href="#copy">18 · Shallow vs Deep Copy</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>JavaScript — Deep Dive</h1>
+      <p class="lead">Core mechanics, the async model, and modern syntax — each with worked example code.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="exec">
+      <div class="sec-head"><span class="num">01</span><h2>Execution Context</h2></div>
+      <p>An <strong>execution context</strong> is the environment in which a piece of JavaScript is evaluated. Every context holds three things: the <strong>Variable Environment</strong> (its variables/functions), the <strong>Scope Chain</strong> (links to outer scopes), and the value of <code>this</code>.</p>
+      <p>There are two main types: the <span class="term">Global Execution Context</span> (created once when the script loads) and a <span class="term">Function Execution Context</span> (created every time a function is called).</p>
+      <p>Each context runs in two phases:</p>
+      <table>
+        <tr><th>Phase</th><th>What happens</th></tr>
+        <tr><td><b>Creation</b></td><td>Memory is allocated. Declarations are hoisted (<code>var</code> → <code>undefined</code>, functions → full body, <code>let/const</code> → uninitialized). <code>this</code> is set.</td></tr>
+        <tr><td><b>Execution</b></td><td>Code runs line by line; assignments happen and functions are invoked.</td></tr>
+      </table>
+<pre><span class="k">var</span> a = <span class="n">10</span>;
+<span class="k">function</span> <span class="f">greet</span>() {        <span class="c">// new function context on call</span>
+  <span class="k">var</span> b = <span class="n">20</span>;
+  <span class="k">return</span> a + b;          <span class="c">// 'a' found via scope chain</span>
+}
+<span class="f">greet</span>(); <span class="c">// 30</span></pre>
+      <div class="callout">Interview line: "When a function runs, JS creates a new execution context, pushes it onto the call stack, runs the creation phase to hoist, then the execution phase, and pops it off when it returns."</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="callstack">
+      <div class="sec-head"><span class="num">02</span><h2>Call Stack</h2></div>
+      <p>The <strong>call stack</strong> is a <span class="term">LIFO</span> (last-in, first-out) data structure that tracks where we are in the program. Calling a function <strong>pushes</strong> a frame; returning <strong>pops</strong> it. Because JavaScript is single-threaded, there is exactly one call stack — only one thing runs at a time.</p>
+<pre><span class="k">function</span> <span class="f">third</span>()  { <span class="k">return</span> <span class="s">'done'</span>; }
+<span class="k">function</span> <span class="f">second</span>() { <span class="k">return</span> <span class="f">third</span>(); }
+<span class="k">function</span> <span class="f">first</span>()  { <span class="k">return</span> <span class="f">second</span>(); }
+<span class="f">first</span>();
+
+<span class="c">// Stack grows:  first → second → third</span>
+<span class="c">// Then unwinds: third → second → first  (each returns)</span></pre>
+      <div class="callout warn">Infinite or very deep recursion with no base case overflows the stack → <b>"Maximum call stack size exceeded"</b>.</div>
+    </section>
+
+    <!-- 3 -->
+    <section id="scope">
+      <div class="sec-head"><span class="num">03</span><h2>Scope & Lexical Scope</h2></div>
+      <p><strong>Scope</strong> determines where a variable is accessible. JavaScript has three: <span class="term">global</span>, <span class="term">function</span>, and <span class="term">block</span> (a <code>{}</code> with <code>let</code>/<code>const</code>).</p>
+      <p><strong>Lexical (static) scope</strong> means accessibility is decided by <em>where code is physically written</em>, not where it's called from. An inner function can always read variables of the functions that enclose it — this is what powers closures.</p>
+<pre><span class="k">const</span> outer = <span class="s">'A'</span>;
+<span class="k">function</span> <span class="f">parent</span>() {
+  <span class="k">const</span> mid = <span class="s">'B'</span>;
+  <span class="k">function</span> <span class="f">child</span>() {
+    <span class="k">const</span> inner = <span class="s">'C'</span>;
+    <span class="f">console</span>.<span class="f">log</span>(outer, mid, inner); <span class="c">// A B C — reaches up the chain</span>
+  }
+  <span class="f">child</span>();
+}
+<span class="f">parent</span>();</pre>
+      <p>Lookups travel <strong>outward only</strong>: <code>child</code> sees <code>parent</code>'s variables, but <code>parent</code> cannot see <code>child</code>'s.</p>
+    </section>
+
+    <!-- 4 -->
+    <section id="closures">
+      <div class="sec-head"><span class="num">04</span><h2>Closures</h2></div>
+      <p>A <strong>closure</strong> is a function bundled together with references to its surrounding (lexical) state. The inner function keeps those variables alive <em>even after the outer function has returned</em>.</p>
+<pre><span class="k">function</span> <span class="f">makeCounter</span>() {
+  <span class="k">let</span> count = <span class="n">0</span>;              <span class="c">// private — not reachable from outside</span>
+  <span class="k">return</span> {
+    <span class="f">inc</span>: () =&gt; ++count,
+    <span class="f">get</span>: () =&gt; count,
+  };
+}
+<span class="k">const</span> c = <span class="f">makeCounter</span>();
+<span class="f">c</span>.<span class="f">inc</span>(); <span class="f">c</span>.<span class="f">inc</span>();
+<span class="f">c</span>.<span class="f">get</span>(); <span class="c">// 2 — 'count' survived because the closures still reference it</span></pre>
+      <h3>Where closures show up</h3>
+      <p>Data privacy / module pattern, function factories &amp; currying, memoization caches, event handlers and callbacks, and every React hook (<code>useState</code> closes over its setter).</p>
+      <div class="callout warn">Classic gotcha — <code>var</code> in a loop shares one binding:
+<pre><span class="c">// All log 3 because var is function-scoped (one shared i)</span>
+<span class="k">for</span> (<span class="k">var</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) <span class="f">setTimeout</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(i));
+<span class="c">// Fix: use let → each iteration gets its own block-scoped i → 0 1 2</span></pre></div>
+    </section>
+
+    <!-- 5 -->
+    <section id="hoisting">
+      <div class="sec-head"><span class="num">05</span><h2>Hoisting</h2></div>
+      <p><strong>Hoisting</strong> is the creation-phase behavior where declarations are registered in memory before any code runs, so they appear "moved to the top" of their scope.</p>
+      <table>
+        <tr><th>Declaration</th><th>Hoisted?</th><th>Usable before its line?</th></tr>
+        <tr><td><code>var</code></td><td>Yes, initialized to <code>undefined</code></td><td>Yes, but value is <code>undefined</code></td></tr>
+        <tr><td>function declaration</td><td>Yes, whole body</td><td>✅ fully callable</td></tr>
+        <tr><td><code>let</code> / <code>const</code></td><td>Yes, but uninitialized</td><td>❌ throws (TDZ)</td></tr>
+        <tr><td>function expression / arrow</td><td>Follows its variable's rule</td><td>❌ (not a function yet)</td></tr>
+      </table>
+<pre><span class="f">sayHi</span>();                 <span class="c">// ✅ works — declaration hoisted</span>
+<span class="k">function</span> <span class="f">sayHi</span>() { <span class="f">console</span>.<span class="f">log</span>(<span class="s">'hi'</span>); }
+
+<span class="f">console</span>.<span class="f">log</span>(x);          <span class="c">// undefined (var hoisted, not assigned)</span>
+<span class="k">var</span> x = <span class="n">5</span>;
+
+<span class="f">sayBye</span>();                <span class="c">// ❌ TypeError: sayBye is not a function</span>
+<span class="k">var</span> sayBye = () =&gt; {};   <span class="c">// only the var was hoisted, as undefined</span></pre>
+    </section>
+
+    <!-- 6 -->
+    <section id="tdz">
+      <div class="sec-head"><span class="num">06</span><h2>Temporal Dead Zone (TDZ)</h2></div>
+      <p>The <strong>TDZ</strong> is the span from the start of a block until a <code>let</code>/<code>const</code> variable's declaration line is executed. Touching the variable inside that span throws a <code>ReferenceError</code>. The variable <em>is</em> hoisted — it just isn't initialized yet.</p>
+<pre>{
+  <span class="c">// TDZ for `name` starts here</span>
+  <span class="f">console</span>.<span class="f">log</span>(name); <span class="c">// ❌ ReferenceError: Cannot access 'name' before initialization</span>
+  <span class="k">let</span> name = <span class="s">'Ada'</span>; <span class="c">// TDZ ends — now usable</span>
+  <span class="f">console</span>.<span class="f">log</span>(name); <span class="c">// 'Ada'</span>
+}</pre>
+      <div class="callout">Why it exists: it makes using a variable before its intended initialization an explicit error instead of a silent <code>undefined</code>, catching bugs early.</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="vars">
+      <div class="sec-head"><span class="num">07</span><h2>var vs let vs const</h2></div>
+      <table>
+        <tr><th>Feature</th><th><code>var</code></th><th><code>let</code></th><th><code>const</code></th></tr>
+        <tr><td>Scope</td><td>Function</td><td>Block</td><td>Block</td></tr>
+        <tr><td>Hoisting</td><td>→ <code>undefined</code></td><td>→ TDZ</td><td>→ TDZ</td></tr>
+        <tr><td>Re-declare in scope</td><td>✅</td><td>❌</td><td>❌</td></tr>
+        <tr><td>Re-assign</td><td>✅</td><td>✅</td><td>❌</td></tr>
+        <tr><td>Attaches to <code>window</code></td><td>✅</td><td>❌</td><td>❌</td></tr>
+      </table>
+<pre><span class="k">const</span> user = { name: <span class="s">'Sam'</span> };
+user.name = <span class="s">'Max'</span>;   <span class="c">// ✅ allowed — mutating the object</span>
+user = {};            <span class="c">// ❌ TypeError — reassigning the binding</span></pre>
+      <div class="callout good">Best practice: default to <code>const</code>; use <code>let</code> only when you must reassign; avoid <code>var</code> in modern code.</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="this">
+      <div class="sec-head"><span class="num">08</span><h2>this keyword</h2></div>
+      <p><code>this</code> is determined by <strong>how a function is called</strong> (its call-site), not where it's defined — the one exception being arrow functions, which inherit <code>this</code> lexically.</p>
+      <table>
+        <tr><th>Call style</th><th><code>this</code> is…</th></tr>
+        <tr><td>Standalone function (non-strict)</td><td><code>window</code> / global</td></tr>
+        <tr><td>Standalone function (strict)</td><td><code>undefined</code></td></tr>
+        <tr><td><code>obj.method()</code></td><td><code>obj</code></td></tr>
+        <tr><td><code>new Fn()</code></td><td>the new instance</td></tr>
+        <tr><td><code>fn.call/apply/bind(x)</code></td><td><code>x</code> (explicit)</td></tr>
+        <tr><td>Arrow function</td><td>inherited from enclosing scope</td></tr>
+      </table>
+<pre><span class="k">const</span> obj = {
+  name: <span class="s">'API'</span>,
+  regular() { <span class="k">return</span> <span class="k">this</span>.name; },     <span class="c">// 'API' — called as obj.regular()</span>
+  arrow:  () =&gt; <span class="k">this</span>.name,             <span class="c">// undefined — this is outer scope</span>
+};
+obj.<span class="f">regular</span>(); <span class="c">// 'API'</span>
+
+<span class="k">const</span> loose = obj.regular;
+<span class="f">loose</span>(); <span class="c">// undefined / error — lost its object context</span>
+
+<span class="k">const</span> bound = obj.regular.<span class="f">bind</span>(obj);
+<span class="f">bound</span>(); <span class="c">// 'API' — bind locks `this`</span></pre>
+    </section>
+
+    <!-- 9 -->
+    <section id="arrow">
+      <div class="sec-head"><span class="num">09</span><h2>Arrow vs Normal Function</h2></div>
+      <table>
+        <tr><th></th><th>Arrow <code>() =&gt; {}</code></th><th>Normal <code>function(){}</code></th></tr>
+        <tr><td>Own <code>this</code></td><td>❌ inherits (lexical)</td><td>✅ dynamic (call-site)</td></tr>
+        <tr><td><code>arguments</code> object</td><td>❌</td><td>✅</td></tr>
+        <tr><td>Usable with <code>new</code></td><td>❌</td><td>✅</td></tr>
+        <tr><td>Hoisted</td><td>❌</td><td>✅ (declarations)</td></tr>
+        <tr><td>Good for</td><td>callbacks, <code>map</code>, keeping outer <code>this</code></td><td>methods, constructors</td></tr>
+      </table>
+<pre><span class="k">class</span> <span class="f">Timer</span> {
+  <span class="f">constructor</span>() { <span class="k">this</span>.secs = <span class="n">0</span>; }
+  <span class="f">start</span>() {
+    <span class="f">setInterval</span>(() =&gt; {
+      <span class="k">this</span>.secs++;  <span class="c">// ✅ arrow keeps the Timer's `this`</span>
+    }, <span class="n">1000</span>);
+    <span class="c">// A normal function here would have its own `this` (undefined) → bug</span>
+  }
+}</pre>
+    </section>
+
+    <!-- 10 -->
+    <section id="eventloop">
+      <div class="sec-head"><span class="num">10</span><h2>Event Loop</h2></div>
+      <p>JavaScript is single-threaded, yet handles async work without blocking. The <strong>event loop</strong> is the coordinator: it constantly asks <em>"is the call stack empty?"</em> — and if so, moves the next queued task onto the stack to run.</p>
+      <p>The pieces working together: the <strong>Call Stack</strong> (runs code), <strong>Web APIs</strong> (timers, fetch, DOM events run outside the engine), the <strong>Callback/Task Queue</strong> and <strong>Microtask Queue</strong> (hold completed callbacks), and the <strong>Event Loop</strong> (the dispatcher).</p>
+<pre><span class="f">console</span>.<span class="f">log</span>(<span class="s">'start'</span>);
+<span class="f">setTimeout</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'timeout'</span>), <span class="n">0</span>); <span class="c">// → Web API → task queue</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="s">'end'</span>);
+<span class="c">// start → end → timeout  (timer waits until stack is clear)</span></pre>
+    </section>
+
+    <!-- 11 -->
+    <section id="queues">
+      <div class="sec-head"><span class="num">11</span><h2>Microtask Queue vs Callback Queue</h2></div>
+      <p>There are two queues, and they don't have equal priority.</p>
+      <table>
+        <tr><th>Microtask Queue (higher priority)</th><th>Callback / Macrotask Queue</th></tr>
+        <tr><td>Promise <code>.then/.catch/.finally</code>, <code>await</code> continuations, <code>queueMicrotask</code>, <code>MutationObserver</code></td><td><code>setTimeout</code>, <code>setInterval</code>, <code>setImmediate</code>, I/O, UI/DOM events</td></tr>
+      </table>
+      <p><strong>The rule:</strong> after the current synchronous code finishes (and after each macrotask), the event loop <em>drains the entire microtask queue</em> before picking up the next macrotask.</p>
+<pre><span class="f">console</span>.<span class="f">log</span>(<span class="s">'1'</span>);                                  <span class="c">// sync</span>
+<span class="f">setTimeout</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'2'</span>), <span class="n">0</span>);          <span class="c">// macrotask</span>
+<span class="f">Promise</span>.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'3'</span>));  <span class="c">// microtask</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="s">'4'</span>);                                  <span class="c">// sync</span>
+
+<span class="c">// Output: 1 → 4 → 3 → 2</span>
+<span class="c">// sync first (1,4), then ALL microtasks (3), then macrotasks (2)</span></pre>
+    </section>
+
+    <!-- 12 -->
+    <section id="promises">
+      <div class="sec-head"><span class="num">12</span><h2>Promises</h2></div>
+      <p>A <strong>Promise</strong> is an object representing the eventual result of an asynchronous operation. It has three states and settles <em>once</em>, irreversibly:</p>
+      <p><span class="term">pending</span> → <span class="term">fulfilled</span> (resolved with a value) or <span class="term">rejected</span> (with a reason).</p>
+<pre><span class="k">const</span> fetchUser = (id) =&gt;
+  <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="f">setTimeout</span>(() =&gt; {
+      id ? <span class="f">resolve</span>({ id, name: <span class="s">'Ada'</span> })
+         : <span class="f">reject</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'No id'</span>));
+    }, <span class="n">500</span>);
+  });
+
+<span class="f">fetchUser</span>(<span class="n">1</span>)
+  .<span class="f">then</span>(user =&gt; <span class="f">console</span>.<span class="f">log</span>(user.name)) <span class="c">// chains</span>
+  .<span class="f">catch</span>(err =&gt; <span class="f">console</span>.<span class="f">error</span>(err))
+  .<span class="f">finally</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'done'</span>));     <span class="c">// always runs</span></pre>
+      <div class="callout">Chaining: each <code>.then</code> returns a new promise, so returning a value (or another promise) flows into the next <code>.then</code> — this flattens nesting.</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="async">
+      <div class="sec-head"><span class="num">13</span><h2>async / await</h2></div>
+      <p><code>async/await</code> is syntactic sugar over promises that lets asynchronous code read like synchronous code. An <code>async</code> function always returns a promise; <code>await</code> pauses the function (not the thread) until the awaited promise settles.</p>
+<pre><span class="k">async</span> <span class="k">function</span> <span class="f">loadProfile</span>(id) {
+  <span class="k">try</span> {
+    <span class="k">const</span> user  = <span class="k">await</span> <span class="f">fetchUser</span>(id);       <span class="c">// waits, then continues</span>
+    <span class="k">const</span> posts = <span class="k">await</span> <span class="f">fetchPosts</span>(user.id);
+    <span class="k">return</span> { user, posts };
+  } <span class="k">catch</span> (err) {
+    <span class="f">console</span>.<span class="f">error</span>(<span class="s">'Failed:'</span>, err);       <span class="c">// handles rejection</span>
+  }
+}
+<span class="c">// Independent awaits? Run in parallel instead of sequentially:</span>
+<span class="k">const</span> [a, b] = <span class="k">await</span> <span class="f">Promise</span>.<span class="f">all</span>([<span class="f">fetchA</span>(), <span class="f">fetchB</span>()]);</pre>
+      <div class="callout warn">Sequential <code>await</code>s that don't depend on each other waste time. Use <code>Promise.all</code> to fire them together.</div>
+    </section>
+
+    <!-- 14 -->
+    <section id="callbackhell">
+      <div class="sec-head"><span class="num">14</span><h2>Callback Hell</h2></div>
+      <p><strong>Callback hell</strong> (the "pyramid of doom") is deeply nested callbacks that grow rightward and become hard to read, reason about, and error-handle.</p>
+<pre><span class="c">// ❌ Pyramid of doom</span>
+<span class="f">getUser</span>(<span class="n">1</span>, (user) =&gt; {
+  <span class="f">getPosts</span>(user.id, (posts) =&gt; {
+    <span class="f">getComments</span>(posts[<span class="n">0</span>].id, (comments) =&gt; {
+      <span class="f">console</span>.<span class="f">log</span>(comments); <span class="c">// nested 3 deep…</span>
+    });
+  });
+});
+
+<span class="c">// ✅ Flattened with async/await</span>
+<span class="k">const</span> user     = <span class="k">await</span> <span class="f">getUser</span>(<span class="n">1</span>);
+<span class="k">const</span> posts    = <span class="k">await</span> <span class="f">getPosts</span>(user.id);
+<span class="k">const</span> comments = <span class="k">await</span> <span class="f">getComments</span>(posts[<span class="n">0</span>].id);</pre>
+    </section>
+
+    <!-- 15 -->
+    <section id="combinators">
+      <div class="sec-head"><span class="num">15</span><h2>Promise Combinators</h2></div>
+      <table>
+        <tr><th>Method</th><th>Resolves when</th><th>Rejects when</th><th>Returns</th></tr>
+        <tr><td><code>Promise.all</code></td><td>All fulfill</td><td>Any one rejects (fail-fast)</td><td>Array of values</td></tr>
+        <tr><td><code>Promise.allSettled</code></td><td>All settle</td><td>Never</td><td><code>{status, value/reason}[]</code></td></tr>
+        <tr><td><code>Promise.race</code></td><td>First to settle</td><td>If first settler rejects</td><td>That value/reason</td></tr>
+        <tr><td><code>Promise.any</code></td><td>First to fulfill</td><td>Only if all reject</td><td>Value / <code>AggregateError</code></td></tr>
+      </table>
+<pre><span class="c">// all — need every result, abort on first failure</span>
+<span class="k">const</span> [u, p] = <span class="k">await</span> <span class="f">Promise</span>.<span class="f">all</span>([<span class="f">fetchUser</span>(), <span class="f">fetchPosts</span>()]);
+
+<span class="c">// allSettled — want each outcome regardless of failures</span>
+<span class="k">const</span> results = <span class="k">await</span> <span class="f">Promise</span>.<span class="f">allSettled</span>([a, b, c]);
+results.<span class="f">forEach</span>(r =&gt; r.status === <span class="s">'fulfilled'</span> ? <span class="f">use</span>(r.value) : <span class="f">log</span>(r.reason));
+
+<span class="c">// race — timeout pattern</span>
+<span class="k">await</span> <span class="f">Promise</span>.<span class="f">race</span>([<span class="f">fetchData</span>(), <span class="f">timeout</span>(<span class="n">5000</span>)]);
+
+<span class="c">// any — first successful mirror/CDN wins</span>
+<span class="k">await</span> <span class="f">Promise</span>.<span class="f">any</span>([<span class="f">mirror1</span>(), <span class="f">mirror2</span>(), <span class="f">mirror3</span>()]);</pre>
+    </section>
+
+    <!-- 16 -->
+    <section id="arrays">
+      <div class="sec-head"><span class="num">16</span><h2>Array Methods</h2></div>
+      <p>Higher-order iteration methods. The transformers (<code>map</code>, <code>filter</code>, <code>reduce</code>) return new arrays and are chainable; <code>forEach</code> returns nothing.</p>
+<pre><span class="k">const</span> nums = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>];
+
+nums.<span class="f">map</span>(n =&gt; n * <span class="n">2</span>);          <span class="c">// [2,4,6,8,10]  — transform 1:1</span>
+nums.<span class="f">filter</span>(n =&gt; n % <span class="n">2</span> === <span class="n">0</span>);  <span class="c">// [2,4]         — keep matches</span>
+nums.<span class="f">reduce</span>((sum, n) =&gt; sum + n, <span class="n">0</span>); <span class="c">// 15        — fold to one value</span>
+nums.<span class="f">find</span>(n =&gt; n &gt; <span class="n">3</span>);          <span class="c">// 4            — first match (or undefined)</span>
+nums.<span class="f">findIndex</span>(n =&gt; n &gt; <span class="n">3</span>);     <span class="c">// 3            — its index (or -1)</span>
+nums.<span class="f">some</span>(n =&gt; n &gt; <span class="n">4</span>);          <span class="c">// true         — at least one passes</span>
+nums.<span class="f">every</span>(n =&gt; n &gt; <span class="n">0</span>);         <span class="c">// true         — all pass</span>
+nums.<span class="f">forEach</span>(n =&gt; <span class="f">console</span>.<span class="f">log</span>(n)); <span class="c">// undefined — side effects only</span>
+
+<span class="c">// Chaining</span>
+nums.<span class="f">filter</span>(n =&gt; n % <span class="n">2</span>).<span class="f">map</span>(n =&gt; n ** <span class="n">2</span>).<span class="f">reduce</span>((a, b) =&gt; a + b); <span class="c">// 35</span></pre>
+      <div class="callout"><b>Mutating</b> (avoid on React state): <code>push</code>, <code>pop</code>, <code>splice</code>, <code>sort</code>, <code>reverse</code>. <b>Non-mutating</b>: <code>map</code>, <code>filter</code>, <code>slice</code>, <code>concat</code>, spread.</div>
+    </section>
+
+    <!-- 17 -->
+    <section id="es6">
+      <div class="sec-head"><span class="num">17</span><h2>ES6+ Features</h2></div>
+      <h3>Destructuring</h3>
+<pre><span class="k">const</span> { name, age = <span class="n">18</span> } = user;        <span class="c">// object, with default</span>
+<span class="k">const</span> [first, , third] = arr;            <span class="c">// array, skip index 1</span>
+<span class="k">const</span> { data: { id } } = response;       <span class="c">// nested</span>
+<span class="k">function</span> <span class="f">f</span>({ x, y }) {}                  <span class="c">// in params</span></pre>
+      <h3>Spread <code>...</code> &amp; Rest <code>...</code></h3>
+<pre><span class="c">// Spread — expand</span>
+<span class="k">const</span> merged = [...arr1, ...arr2];
+<span class="k">const</span> clone  = { ...obj, active: <span class="k">true</span> };
+<span class="f">Math</span>.<span class="f">max</span>(...nums);
+
+<span class="c">// Rest — collect</span>
+<span class="k">function</span> <span class="f">sum</span>(...nums) { <span class="k">return</span> nums.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>); }
+<span class="k">const</span> [head, ...tail] = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]; <span class="c">// head=1, tail=[2,3]</span></pre>
+      <h3>Optional Chaining <code>?.</code> &amp; Nullish Coalescing <code>??</code></h3>
+<pre>user?.address?.city;          <span class="c">// undefined instead of throwing</span>
+user.getName?.();             <span class="c">// only calls if it exists</span>
+
+<span class="k">const</span> port = config.port ?? <span class="n">3000</span>;   <span class="c">// 3000 only if null/undefined</span>
+<span class="n">0</span> ?? <span class="s">'x'</span>;   <span class="c">// 0   (?? keeps falsy-but-valid values)</span>
+<span class="n">0</span> || <span class="s">'x'</span>;   <span class="c">// 'x' (|| treats 0 as falsy)</span></pre>
+      <h3>Template Literals</h3>
+<pre><span class="k">const</span> msg = <span class="s">`Hi </span>${name}<span class="s">, you have </span>${count}<span class="s"> items`</span>;
+<span class="k">const</span> html = <span class="s">`
+  &lt;div&gt;</span>${title}<span class="s">&lt;/div&gt;
+`</span>; <span class="c">// multi-line</span></pre>
+      <h3>Modules</h3>
+<pre><span class="c">// math.js</span>
+<span class="k">export</span> <span class="k">const</span> add = (a, b) =&gt; a + b;   <span class="c">// named</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">multiply</span>(a, b) { <span class="k">return</span> a * b; }
+
+<span class="c">// app.js</span>
+<span class="k">import</span> multiply, { add } <span class="k">from</span> <span class="s">'./math.js'</span>;</pre>
+    </section>
+
+    <!-- 18 -->
+    <section id="copy">
+      <div class="sec-head"><span class="num">18</span><h2>Shallow Copy vs Deep Copy</h2></div>
+      <p><strong>Shallow copy</strong> duplicates only the top level; nested objects/arrays are still shared by reference. <strong>Deep copy</strong> recursively clones every level, producing a fully independent structure.</p>
+<pre><span class="k">const</span> original = { name: <span class="s">'A'</span>, nested: { count: <span class="n">1</span> } };
+
+<span class="c">// Shallow — nested is shared</span>
+<span class="k">const</span> shallow = { ...original };
+shallow.nested.count = <span class="n">99</span>;
+<span class="f">console</span>.<span class="f">log</span>(original.nested.count); <span class="c">// 99 ❗ leaked through</span>
+
+<span class="c">// Deep — fully independent</span>
+<span class="k">const</span> deep = <span class="f">structuredClone</span>(original);   <span class="c">// modern, handles Date/Map/Set</span>
+deep.nested.count = <span class="n">5</span>;
+<span class="f">console</span>.<span class="f">log</span>(original.nested.count); <span class="c">// unchanged ✅</span>
+
+<span class="c">// Older deep-copy (loses functions, undefined, Dates):</span>
+<span class="k">const</span> deep2 = <span class="f">JSON</span>.<span class="f">parse</span>(<span class="f">JSON</span>.<span class="f">stringify</span>(original));</pre>
+      <table>
+        <tr><th>Method</th><th>Depth</th><th>Notes</th></tr>
+        <tr><td><code>{...obj}</code>, <code>Object.assign</code>, <code>slice</code></td><td>Shallow</td><td>Fast; nested refs shared</td></tr>
+        <tr><td><code>structuredClone(obj)</code></td><td>Deep</td><td>Built-in; handles Dates/Maps/Sets; no functions</td></tr>
+        <tr><td><code>JSON.parse(JSON.stringify())</code></td><td>Deep</td><td>Drops functions, <code>undefined</code>, turns Dates to strings</td></tr>
+        <tr><td>Lodash <code>cloneDeep</code></td><td>Deep</td><td>Most robust; external dependency</td></tr>
+      </table>
+      <div class="callout">Interview line: "Spread is a shallow copy — that's why mutating a nested object inside copied React state can still corrupt the source, and why you spread at every level you change."</div>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>JavaScript deep dive · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

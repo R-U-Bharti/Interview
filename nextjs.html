@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Next.js — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">FE <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html" class="active">Next.js</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#rendering">1 · SSR / CSR / SSG / ISR</a>
+    <a href="#approuter">2 · App Router Files</a>
+    <a href="#components">3 · Server vs Client</a>
+    <a href="#routing">4 · Routing</a>
+    <a href="#datafetch">5 · Data Fetching</a>
+    <a href="#caching">6 · Caching & Revalidation</a>
+    <a href="#serveractions">7 · Server Actions</a>
+    <a href="#middleware">8 · Middleware & Auth</a>
+    <a href="#seo">9 · SEO & Metadata</a>
+    <a href="#optimization">10 · Optimization</a>
+    <a href="#hydration">11 · Hydration</a>
+    <a href="#whyfast">12 · Why faster than React</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>Next.js — Deep Dive</h1>
+      <p class="lead">Rendering modes, the App Router, server components, data fetching, and SEO — with example code.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="rendering">
+      <div class="sec-head"><span class="num">01</span><h2>SSR vs CSR vs SSG vs ISR</h2></div>
+      <p>The four rendering strategies differ by <strong>when and where the HTML is produced</strong>.</p>
+      <table>
+        <tr><th>Mode</th><th>HTML built…</th><th>Freshness</th><th>Best for</th></tr>
+        <tr><td><b>SSR</b> — Server-Side Rendering</td><td>On <b>every request</b>, on the server</td><td>Always fresh</td><td>Personalized, frequently changing pages</td></tr>
+        <tr><td><b>CSR</b> — Client-Side Rendering</td><td>In the <b>browser</b> after JS loads</td><td>Fresh client-side</td><td>Dashboards behind auth, highly interactive apps</td></tr>
+        <tr><td><b>SSG</b> — Static Site Generation</td><td>Once, at <b>build time</b></td><td>Fixed until rebuild</td><td>Blogs, docs, marketing — fastest</td></tr>
+        <tr><td><b>ISR</b> — Incremental Static Regen</td><td>At build, then <b>re-built</b> after <code>revalidate</code></td><td>Periodically fresh</td><td>Static speed + content that updates occasionally</td></tr>
+      </table>
+<pre><span class="c">// SSR — runs on every request</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">Page</span>() {
+  <span class="k">const</span> data = <span class="k">await</span> <span class="f">fetch</span>(url, { cache: <span class="s">'no-store'</span> }).<span class="f">then</span>(r =&gt; r.<span class="f">json</span>());
+  <span class="k">return</span> &lt;div&gt;{data.title}&lt;/div&gt;;
+}
+
+<span class="c">// SSG — cached at build (default)</span>
+<span class="k">const</span> data = <span class="k">await</span> <span class="f">fetch</span>(url, { cache: <span class="s">'force-cache'</span> });
+
+<span class="c">// ISR — rebuild at most every 60s</span>
+<span class="k">const</span> data = <span class="k">await</span> <span class="f">fetch</span>(url, { next: { revalidate: <span class="n">60</span> } });</pre>
+    </section>
+
+    <!-- 2 -->
+    <section id="approuter">
+      <div class="sec-head"><span class="num">02</span><h2>App Router — Special Files</h2></div>
+      <p>In the App Router (the <code>app/</code> directory), folders define routes and special files define UI for each segment.</p>
+      <table>
+        <tr><th>File</th><th>Purpose</th></tr>
+        <tr><td><code>layout.js</code></td><td>Shared UI that wraps pages and <b>persists</b> across navigation (nav, providers). Nestable.</td></tr>
+        <tr><td><code>page.js</code></td><td>The unique UI for a route — makes the segment publicly accessible.</td></tr>
+        <tr><td><code>loading.js</code></td><td>Instant loading UI (a Suspense fallback) shown while the segment loads.</td></tr>
+        <tr><td><code>error.js</code></td><td>Error boundary for the segment, with a <code>reset()</code>. Must be a Client Component.</td></tr>
+        <tr><td><code>not-found.js</code></td><td>UI for <code>notFound()</code> calls and unmatched routes (404).</td></tr>
+        <tr><td><code>template.js</code></td><td>Like layout, but a <b>fresh instance</b> per navigation (no preserved state).</td></tr>
+      </table>
+<pre><span class="c">// app/layout.js — wraps everything, persists</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">RootLayout</span>({ children }) {
+  <span class="k">return</span> (
+    &lt;html&gt;&lt;body&gt;
+      &lt;Nav /&gt;
+      {children}
+    &lt;/body&gt;&lt;/html&gt;
+  );
+}
+
+<span class="c">// app/dashboard/loading.js — shown while dashboard loads</span>
+<span class="k">export</span> <span class="k">default</span> () =&gt; &lt;Spinner /&gt;;</pre>
+    </section>
+
+    <!-- 3 -->
+    <section id="components">
+      <div class="sec-head"><span class="num">03</span><h2>Server vs Client Components</h2></div>
+      <p>In the App Router, components are <strong>Server Components by default</strong>. You opt into a Client Component with the <code>'use client'</code> directive at the top of the file.</p>
+      <table>
+        <tr><th></th><th>Server Component (default)</th><th>Client Component</th></tr>
+        <tr><td>Directive</td><td>none</td><td><code>'use client'</code></td></tr>
+        <tr><td>Runs on</td><td>Server only</td><td>Server (SSR) + browser</td></tr>
+        <tr><td>Fetch data directly</td><td>✅ async, DB &amp; secrets safe</td><td>via hooks / API routes</td></tr>
+        <tr><td>State, effects, events</td><td>❌</td><td>✅ <code>useState</code>, <code>onClick</code></td></tr>
+        <tr><td>Ships JS to browser</td><td>❌ (smaller bundle)</td><td>✅</td></tr>
+      </table>
+<pre><span class="c">// Server Component — can be async, talks to DB directly</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">ProductList</span>() {
+  <span class="k">const</span> products = <span class="k">await</span> db.<span class="f">query</span>(<span class="s">'SELECT * FROM products'</span>);
+  <span class="k">return</span> &lt;ul&gt;{products.<span class="f">map</span>(p =&gt; &lt;li key={p.id}&gt;{p.name}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+
+<span class="c">// Client Component — needs interactivity</span>
+<span class="s">'use client'</span>;
+<span class="k">function</span> <span class="f">Counter</span>() {
+  <span class="k">const</span> [n, setN] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">return</span> &lt;button onClick={() =&gt; <span class="f">setN</span>(n + <span class="n">1</span>)}&gt;{n}&lt;/button&gt;;
+}</pre>
+      <div class="callout good">Strategy: keep components on the server by default; push <code>'use client'</code> down to the small leaf components that truly need state or events.</div>
+    </section>
+
+    <!-- 4 -->
+    <section id="routing">
+      <div class="sec-head"><span class="num">04</span><h2>Routing</h2></div>
+      <p>The App Router maps the folder structure to URLs.</p>
+      <table>
+        <tr><th>Pattern</th><th>Folder</th><th>Matches</th></tr>
+        <tr><td>Dynamic Route</td><td><code>blog/[slug]</code></td><td><code>/blog/hello</code> → <code>params.slug</code></td></tr>
+        <tr><td>Nested Routes</td><td><code>shop/cart/page.js</code></td><td><code>/shop/cart</code> (each level can have a layout)</td></tr>
+        <tr><td>Route Group</td><td><code>(marketing)/about</code></td><td><code>/about</code> — group name not in URL</td></tr>
+        <tr><td>Catch-all</td><td><code>docs/[...slug]</code></td><td><code>/docs/a/b/c</code> → array of segments</td></tr>
+        <tr><td>Optional catch-all</td><td><code>docs/[[...slug]]</code></td><td>also matches <code>/docs</code></td></tr>
+      </table>
+<pre><span class="c">// app/blog/[slug]/page.js</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">Post</span>({ params }) {
+  <span class="k">return</span> &lt;h1&gt;{params.slug}&lt;/h1&gt;; <span class="c">// 'hello' for /blog/hello</span>
+}</pre>
+      <p><strong>Route Groups</strong> <code>(folder)</code> let you organize files or apply a shared layout to a set of routes <em>without</em> adding a URL segment.</p>
+    </section>
+
+    <!-- 5 -->
+    <section id="datafetch">
+      <div class="sec-head"><span class="num">05</span><h2>Data Fetching</h2></div>
+      <p>In Server Components you fetch data directly with the extended <code>fetch</code> — no <code>useEffect</code>, no loading state plumbing. The <code>cache</code> option decides static vs dynamic.</p>
+<pre><span class="c">// Static (default) — cached, like SSG</span>
+<span class="k">await</span> <span class="f">fetch</span>(url, { cache: <span class="s">'force-cache'</span> });
+
+<span class="c">// Dynamic — re-fetched every request, like SSR</span>
+<span class="k">await</span> <span class="f">fetch</span>(url, { cache: <span class="s">'no-store'</span> });
+
+<span class="c">// Time-based revalidation — ISR</span>
+<span class="k">await</span> <span class="f">fetch</span>(url, { next: { revalidate: <span class="n">3600</span> } });
+
+<span class="c">// Tag-based — revalidate on demand later</span>
+<span class="k">await</span> <span class="f">fetch</span>(url, { next: { tags: [<span class="s">'products'</span>] } });</pre>
+    </section>
+
+    <!-- 6 -->
+    <section id="caching">
+      <div class="sec-head"><span class="num">06</span><h2>Caching &amp; Revalidation</h2></div>
+      <p>Next.js caches at several layers to serve pages fast:</p>
+      <table>
+        <tr><th>Cache</th><th>What it stores</th></tr>
+        <tr><td><b>Data Cache</b></td><td>Results of <code>fetch</code> (controlled by <code>cache</code> / <code>revalidate</code>)</td></tr>
+        <tr><td><b>Full Route Cache</b></td><td>Rendered HTML/RSC payload of static routes</td></tr>
+        <tr><td><b>Router Cache</b></td><td>Client-side cache of visited routes for instant back/forward</td></tr>
+      </table>
+      <p><strong>Revalidation</strong> refreshes cached content. Time-based uses <code>revalidate</code>; on-demand uses functions after a mutation:</p>
+<pre><span class="k">import</span> { revalidatePath, revalidateTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+
+revalidatePath(<span class="s">'/blog'</span>);        <span class="c">// refresh a specific route</span>
+revalidateTag(<span class="s">'products'</span>);       <span class="c">// refresh everything tagged 'products'</span></pre>
+    </section>
+
+    <!-- 7 -->
+    <section id="serveractions">
+      <div class="sec-head"><span class="num">07</span><h2>Server Actions</h2></div>
+      <p><strong>Server Actions</strong> are async functions marked <code>'use server'</code> that run on the server and can be called directly from components and forms — letting you mutate data <em>without</em> manually creating API routes.</p>
+<pre><span class="c">// Server Action</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">createPost</span>(formData) {
+  <span class="s">'use server'</span>;
+  <span class="k">const</span> title = formData.<span class="f">get</span>(<span class="s">'title'</span>);
+  <span class="k">await</span> db.posts.<span class="f">create</span>({ title });
+  <span class="f">revalidatePath</span>(<span class="s">'/posts'</span>); <span class="c">// refresh the list</span>
+}
+
+<span class="c">// Used directly by a form — no fetch, no API route</span>
+&lt;form action={createPost}&gt;
+  &lt;input name=<span class="s">"title"</span> /&gt;
+  &lt;button&gt;Create&lt;/button&gt;
+&lt;/form&gt;</pre>
+    </section>
+
+    <!-- 8 -->
+    <section id="middleware">
+      <div class="sec-head"><span class="num">08</span><h2>Middleware, Authentication &amp; Authorization</h2></div>
+      <p><strong>Middleware</strong> (<code>middleware.js</code> at the project root) runs on the Edge <em>before a request is completed</em>. Use it for auth gating, redirects, rewrites, geolocation, and A/B testing.</p>
+<pre><span class="c">// middleware.js — protect routes</span>
+<span class="k">import</span> { NextResponse } <span class="k">from</span> <span class="s">'next/server'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">middleware</span>(request) {
+  <span class="k">const</span> token = request.cookies.<span class="f">get</span>(<span class="s">'session'</span>);
+  <span class="k">if</span> (!token) {
+    <span class="k">return</span> NextResponse.<span class="f">redirect</span>(<span class="k">new</span> <span class="f">URL</span>(<span class="s">'/login'</span>, request.url));
+  }
+  <span class="k">return</span> NextResponse.<span class="f">next</span>();
+}
+
+<span class="k">export</span> <span class="k">const</span> config = { matcher: [<span class="s">'/dashboard/:path*'</span>] }; <span class="c">// which routes</span></pre>
+      <table>
+        <tr><th>Authentication (AuthN)</th><th>Authorization (AuthZ)</th></tr>
+        <tr><td>Who are you? Verify identity (token/session)</td><td>What can you access? Check roles/permissions</td></tr>
+      </table>
+      <div class="callout">Defense in depth: gate in middleware <em>and</em> re-verify auth inside Server Components / Server Actions before returning protected data.</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="seo">
+      <div class="sec-head"><span class="num">09</span><h2>SEO — Metadata API &amp; Open Graph</h2></div>
+      <p>Next.js renders HTML on the server (SSR/SSG), so crawlers receive full content. The <strong>Metadata API</strong> sets titles, descriptions, and social tags.</p>
+<pre><span class="c">// Static metadata — export a metadata object</span>
+<span class="k">export</span> <span class="k">const</span> metadata = {
+  title: <span class="s">'My Blog'</span>,
+  description: <span class="s">'Articles on web dev'</span>,
+  openGraph: {
+    title: <span class="s">'My Blog'</span>,
+    images: [<span class="s">'/og.png'</span>],   <span class="c">// link-preview card on social</span>
+  },
+};
+
+<span class="c">// Dynamic metadata — built from data</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">generateMetadata</span>({ params }) {
+  <span class="k">const</span> post = <span class="k">await</span> <span class="f">getPost</span>(params.slug);
+  <span class="k">return</span> { title: post.title, description: post.excerpt };
+}</pre>
+      <p>Other SEO levers: semantic HTML, <code>next/image</code> and <code>next/font</code> for Core Web Vitals, <code>sitemap.js</code> / <code>robots.js</code>, and structured data.</p>
+    </section>
+
+    <!-- 10 -->
+    <section id="optimization">
+      <div class="sec-head"><span class="num">10</span><h2>Optimization</h2></div>
+      <h3>Image Optimization</h3>
+<pre><span class="k">import</span> Image <span class="k">from</span> <span class="s">'next/image'</span>;
+
+&lt;Image src=<span class="s">"/hero.jpg"</span> width={<span class="n">800</span>} height={<span class="n">600</span>} alt=<span class="s">"Hero"</span> /&gt;
+<span class="c">// Auto: responsive sizes, WebP/AVIF, lazy-load, no layout shift</span></pre>
+      <h3>Font Optimization</h3>
+<pre><span class="k">import</span> { Inter } <span class="k">from</span> <span class="s">'next/font/google'</span>;
+<span class="k">const</span> inter = <span class="f">Inter</span>({ subsets: [<span class="s">'latin'</span>] });
+<span class="c">// Self-hosted at build → no external request, no layout shift</span></pre>
+      <h3>Bundle Optimization</h3>
+<pre><span class="c">// Lazy-load a heavy client component</span>
+<span class="k">import</span> dynamic <span class="k">from</span> <span class="s">'next/dynamic'</span>;
+<span class="k">const</span> Chart = <span class="f">dynamic</span>(() =&gt; <span class="f">import</span>(<span class="s">'./Chart'</span>), { ssr: <span class="k">false</span> });</pre>
+      <p>Plus automatic per-route code splitting, tree-shaking, and <code>@next/bundle-analyzer</code> to inspect bundle size.</p>
+    </section>
+
+    <!-- 11 -->
+    <section id="hydration">
+      <div class="sec-head"><span class="num">11</span><h2>Hydration</h2></div>
+      <p><strong>Hydration</strong> is the process where the server sends static HTML, then React runs on the client to <em>attach event listeners and reconnect state</em>, turning the static markup into a fully interactive app.</p>
+      <p>So the user sees content immediately (fast first paint from server HTML), and interactivity "switches on" once the JavaScript loads and hydrates.</p>
+      <div class="callout warn"><b>Hydration mismatch</b> errors happen when server-rendered HTML differs from the client's first render — e.g. using <code>Date.now()</code>, <code>window</code>, or random values during render. Keep the first client render identical to the server's.</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="whyfast">
+      <div class="sec-head"><span class="num">12</span><h2>Why Next.js is faster than plain React</h2></div>
+      <p>A plain React SPA (e.g. Create React App) ships a large JS bundle and renders everything in the browser — the user stares at a blank screen until JS downloads, parses, and runs. Next.js improves this on several fronts:</p>
+      <table>
+        <tr><th>Next.js advantage</th><th>Effect</th></tr>
+        <tr><td>Pre-renders HTML (SSR/SSG/ISR)</td><td>Content visible before JS loads → fast First Contentful Paint &amp; better SEO</td></tr>
+        <tr><td>Server Components</td><td>Less JavaScript shipped to the browser</td></tr>
+        <tr><td>Automatic code splitting</td><td>Each route loads only what it needs</td></tr>
+        <tr><td>Built-in image/font optimization</td><td>Smaller assets, no layout shift → better Core Web Vitals</td></tr>
+        <tr><td>Multi-layer caching &amp; CDN edge</td><td>Repeat visits and static routes served instantly</td></tr>
+      </table>
+      <div class="callout">One-liner: "Next.js renders on the server and ships less JS, so users get content immediately; a React SPA renders everything client-side from one big bundle."</div>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>Next.js deep dive · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

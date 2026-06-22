@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frontend Interview Notes</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .hero{max-width:900px;margin:0 auto;padding:56px 40px 24px}
+  .hero h1{font-size:40px;letter-spacing:-1px;margin:0 0 10px}
+  .hero h1 span{color:var(--accent)}
+  .hero p{font-size:17px;color:var(--ink-soft);margin:0;max-width:620px}
+  .cards{max-width:900px;margin:0 auto;padding:24px 40px 100px;
+    display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{display:block;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:22px 24px;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px);text-decoration:none}
+  .card .k{font-family:var(--mono);font-size:12px;color:var(--accent-2);
+    text-transform:uppercase;letter-spacing:1.5px}
+  .card h2{margin:8px 0 6px;font-size:21px;color:var(--ink)}
+  .card p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.5}
+  .card .topics{margin-top:12px;font-size:12.5px;color:var(--ink-faint)}
+  .card.wide{grid-column:1 / -1}
+  @media(max-width:720px){.cards{grid-template-columns:1fr}.hero,.cards{padding-left:22px;padding-right:22px}.hero h1{font-size:32px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">FE <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html" class="active">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+</div>
+
+<div class="hero">
+  <h1>Frontend Interview <span>Notes</span></h1>
+  <p>Detailed explanations with worked example code across the topics that come up most — core JavaScript mechanics, React, Next.js, HTML/CSS/TypeScript, and the classic coding problems.</p>
+</div>
+
+<div class="cards">
+  <a class="card" href="javascript.html">
+    <div class="k">01 · Core</div>
+    <h2>JavaScript</h2>
+    <p>The engine model and async system, with runnable examples for each concept.</p>
+    <div class="topics">Execution context · Closures · Hoisting · TDZ · <code>this</code> · Event loop · Promises · async/await · Array methods · ES6+ · Deep vs shallow copy</div>
+  </a>
+
+  <a class="card" href="react.html">
+    <div class="k">02 · Library</div>
+    <h2>React</h2>
+    <p>Rendering model, every core hook, performance levers, and advanced patterns.</p>
+    <div class="topics">VDOM · Reconciliation · Fiber · Hooks · Re-renders · <code>React.memo</code> · Context vs Redux · Forms · Debounce/throttle · HOC · Portals</div>
+  </a>
+
+  <a class="card" href="nextjs.html">
+    <div class="k">03 · Framework</div>
+    <h2>Next.js</h2>
+    <p>Rendering modes, the App Router, server components, caching and SEO.</p>
+    <div class="topics">SSR/CSR/SSG/ISR · App Router files · Server vs Client · Routing · Data fetching · Caching · Server Actions · Middleware · Hydration</div>
+  </a>
+
+  <a class="card" href="htmlcss.html">
+    <div class="k">04 · Fundamentals</div>
+    <h2>HTML / CSS / TS</h2>
+    <p>Semantics, layout systems, responsive patterns, Tailwind, and TypeScript.</p>
+    <div class="topics">Semantic HTML · a11y · Box model · Flexbox · Grid · Position · Pseudo-class/element · Responsive · Tailwind · TS generics &amp; utility types</div>
+  </a>
+
+  <a class="card wide" href="problems.html">
+    <div class="k">05 · Practice</div>
+    <h2>Problems &amp; Interview Q&amp;A</h2>
+    <p>The most-asked React and Next.js questions answered in depth, plus classic coding problems with full solutions — debounce, throttle, deep clone, flatten, memoize, currying, <code>Promise.all</code>, group by, the useState counter bug, and a useFetch hook.</p>
+  </a>
+</div>
+
+<footer>Frontend Notes · open any page and press <code>/</code> to filter topics · use the Print / PDF button to export.</footer>
+
+</body>
+</html>
