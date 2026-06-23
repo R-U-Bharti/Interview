@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All Topics — SD Interview Notes</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .idx{max-width:1100px;margin:0 auto;padding:26px 40px 120px}
+  .idx h1{font-size:30px;margin:0 0 6px;letter-spacing:-.5px}
+  .idx .lead{color:var(--ink-soft);margin:0 0 18px}
+  .bigsearch{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);padding:13px 16px;font-size:16px;font-family:var(--sans)}
+  .bigsearch:focus{outline:none;border-color:var(--accent)}
+  .count{color:var(--ink-faint);font-size:13px;margin:10px 2px 20px}
+  .groups{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .group{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .group h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .group h2 a{color:var(--ink)}
+  .group h2 .k{font-family:var(--mono);font-size:10.5px;color:var(--accent-2);
+    text-transform:uppercase;letter-spacing:1.2px}
+  .group .sub{color:var(--ink-faint);font-size:12px;margin:0 0 10px}
+  .topic{display:block;color:var(--ink-soft);padding:5px 9px;border-radius:7px;font-size:13.5px;
+    border:1px solid transparent}
+  .topic:hover{background:var(--panel-2);color:var(--ink);text-decoration:none;border-color:var(--line)}
+  .topic .badge{display:none}
+  .group.hidden,.topic.hidden{display:none!important}
+  /* When filtering, show a page badge on each visible row for context */
+  body.filtering .topic .badge{display:inline;color:var(--ink-faint);font-size:11px;margin-left:6px}
+  #idx-none{color:var(--ink-faint);padding:40px;text-align:center;display:none}
+  @media(max-width:780px){.groups{grid-template-columns:1fr}.idx{padding:22px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SD <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+    <a href="topics.html" class="active">All Topics</a>
+  </nav>
+</div>
+
+<div class="idx">
+  <h1>All Topics</h1>
+  <p class="lead">A global, searchable index of every topic across all pages. Type to filter; click any topic to jump straight to its section.</p>
+  <input class="bigsearch" id="search" type="text" placeholder="Filter all topics… (press /)  e.g. closure, jwt, index, hydration" autocomplete="off">
+  <div class="count" id="count"></div>
+
+  <div class="groups">
+
+    <div class="group" data-group="JavaScript">
+      <h2><span class="k">Core</span> <a href="javascript.html">JavaScript</a></h2>
+      <p class="sub">Engine model &amp; async system</p>
+      <a class="topic" href="javascript.html#exec">Execution Context</a>
+      <a class="topic" href="javascript.html#callstack">Call Stack</a>
+      <a class="topic" href="javascript.html#scope">Scope &amp; Lexical Scope</a>
+      <a class="topic" href="javascript.html#closures">Closures</a>
+      <a class="topic" href="javascript.html#hoisting">Hoisting</a>
+      <a class="topic" href="javascript.html#tdz">Temporal Dead Zone (TDZ)</a>
+      <a class="topic" href="javascript.html#vars">var / let / const</a>
+      <a class="topic" href="javascript.html#this">this keyword</a>
+      <a class="topic" href="javascript.html#arrow">Arrow vs Normal Function</a>
+      <a class="topic" href="javascript.html#eventloop">Event Loop</a>
+      <a class="topic" href="javascript.html#queues">Microtask vs Macrotask Queue</a>
+      <a class="topic" href="javascript.html#promises">Promises</a>
+      <a class="topic" href="javascript.html#async">async / await</a>
+      <a class="topic" href="javascript.html#callbackhell">Callback Hell</a>
+      <a class="topic" href="javascript.html#combinators">Promise Combinators</a>
+      <a class="topic" href="javascript.html#arrays">Array Methods</a>
+      <a class="topic" href="javascript.html#es6">ES6+ Features</a>
+      <a class="topic" href="javascript.html#copy">Shallow vs Deep Copy</a>
+      <a class="topic" href="javascript.html#propagation">Event Bubbling &amp; Propagation</a>
+      <a class="topic" href="javascript.html#cba">call / bind / apply</a>
+    </div>
+
+    <div class="group" data-group="React">
+      <h2><span class="k">Library</span> <a href="react.html">React</a></h2>
+      <p class="sub">Rendering model, hooks &amp; patterns</p>
+      <a class="topic" href="react.html#vdom">Virtual &amp; Real DOM</a>
+      <a class="topic" href="react.html#reconcile">Reconciliation &amp; Diffing</a>
+      <a class="topic" href="react.html#fiber">React Fiber</a>
+      <a class="topic" href="react.html#jsx">JSX</a>
+      <a class="topic" href="react.html#components">Components &amp; Props</a>
+      <a class="topic" href="react.html#state">State</a>
+      <a class="topic" href="react.html#usestate">useState</a>
+      <a class="topic" href="react.html#useeffect">useEffect</a>
+      <a class="topic" href="react.html#usememo">useMemo</a>
+      <a class="topic" href="react.html#usecallback">useCallback</a>
+      <a class="topic" href="react.html#useref">useRef</a>
+      <a class="topic" href="react.html#usecontext">useContext</a>
+      <a class="topic" href="react.html#usereducer">useReducer</a>
+      <a class="topic" href="react.html#customhooks">Custom Hooks</a>
+      <a class="topic" href="react.html#rerender">Re-rendering</a>
+      <a class="topic" href="react.html#memo">React.memo</a>
+      <a class="topic" href="react.html#strict">Strict Mode</a>
+      <a class="topic" href="react.html#keys">Keys</a>
+      <a class="topic" href="react.html#statemgmt">State Management</a>
+      <a class="topic" href="react.html#redux">Redux Toolkit</a>
+      <a class="topic" href="react.html#forms">Forms</a>
+      <a class="topic" href="react.html#perf">Performance</a>
+      <a class="topic" href="react.html#advanced">Advanced Patterns</a>
+      <a class="topic" href="react.html#microfrontend">Microfrontends</a>
+    </div>
+
+    <div class="group" data-group="Next.js">
+      <h2><span class="k">Framework</span> <a href="nextjs.html">Next.js</a></h2>
+      <p class="sub">Rendering modes, App Router, caching</p>
+      <a class="topic" href="nextjs.html#rendering">SSR / CSR / SSG / ISR</a>
+      <a class="topic" href="nextjs.html#approuter">App Router Files</a>
+      <a class="topic" href="nextjs.html#components">Server vs Client Components</a>
+      <a class="topic" href="nextjs.html#routing">Routing</a>
+      <a class="topic" href="nextjs.html#datafetch">Data Fetching</a>
+      <a class="topic" href="nextjs.html#caching">Caching &amp; Revalidation</a>
+      <a class="topic" href="nextjs.html#serveractions">Server Actions</a>
+      <a class="topic" href="nextjs.html#middleware">Middleware &amp; Auth</a>
+      <a class="topic" href="nextjs.html#seo">SEO &amp; Metadata</a>
+      <a class="topic" href="nextjs.html#optimization">Optimization</a>
+      <a class="topic" href="nextjs.html#hydration">Hydration</a>
+      <a class="topic" href="nextjs.html#whyfast">Why faster than React</a>
+      <a class="topic" href="nextjs.html#storage">localStorage / sessionStorage / Cookies</a>
+    </div>
+
+    <div class="group" data-group="Node.js">
+      <h2><span class="k">Runtime</span> <a href="node.html">Node.js</a></h2>
+      <p class="sub">Event loop, modules, streams, Express</p>
+      <a class="topic" href="node.html#what">What is Node.js</a>
+      <a class="topic" href="node.html#arch">Architecture (V8 + libuv)</a>
+      <a class="topic" href="node.html#eventloop">Event Loop Phases</a>
+      <a class="topic" href="node.html#nexttick">nextTick vs setImmediate</a>
+      <a class="topic" href="node.html#nonblocking">Blocking vs Non-blocking</a>
+      <a class="topic" href="node.html#modules">Modules: CJS vs ESM</a>
+      <a class="topic" href="node.html#globals">Globals &amp; process</a>
+      <a class="topic" href="node.html#npm">npm &amp; package.json</a>
+      <a class="topic" href="node.html#core">Core Modules</a>
+      <a class="topic" href="node.html#events">EventEmitter</a>
+      <a class="topic" href="node.html#streams">Streams &amp; Buffers</a>
+      <a class="topic" href="node.html#fs">File System (fs)</a>
+      <a class="topic" href="node.html#http">HTTP Server</a>
+      <a class="topic" href="node.html#express">Express &amp; Middleware</a>
+      <a class="topic" href="node.html#mvc">MVC Architecture</a>
+      <a class="topic" href="node.html#errors">Error Handling</a>
+      <a class="topic" href="node.html#scale">Cluster &amp; Worker Threads</a>
+    </div>
+
+    <div class="group" data-group="Authentication">
+      <h2><span class="k">Security</span> <a href="auth.html">Authentication</a></h2>
+      <p class="sub">Sessions, tokens, OAuth, hardening</p>
+      <a class="topic" href="auth.html#vs">AuthN vs AuthZ</a>
+      <a class="topic" href="auth.html#factors">Auth Factors &amp; MFA</a>
+      <a class="topic" href="auth.html#session">Session-based Auth</a>
+      <a class="topic" href="auth.html#token">Token-based Auth</a>
+      <a class="topic" href="auth.html#jwt">JWT Structure</a>
+      <a class="topic" href="auth.html#refresh">Access &amp; Refresh Tokens</a>
+      <a class="topic" href="auth.html#sessvtoken">Session vs Token</a>
+      <a class="topic" href="auth.html#basic">Basic Auth &amp; API Keys</a>
+      <a class="topic" href="auth.html#oauth">OAuth 2.0</a>
+      <a class="topic" href="auth.html#oidc">OpenID Connect &amp; SSO</a>
+      <a class="topic" href="auth.html#cookies">Cookie Security Flags</a>
+      <a class="topic" href="auth.html#hashing">Password Hashing</a>
+      <a class="topic" href="auth.html#threats">CSRF &amp; XSS</a>
+      <a class="topic" href="auth.html#authz">Authorization (RBAC / ABAC)</a>
+      <a class="topic" href="auth.html#best">Best Practices</a>
+    </div>
+
+    <div class="group" data-group="Databases">
+      <h2><span class="k">Data</span> <a href="database.html">Databases</a></h2>
+      <p class="sub">SQL, NoSQL, indexing, Redis</p>
+      <a class="topic" href="database.html#sqlvnosql">SQL vs NoSQL</a>
+      <a class="topic" href="database.html#sql">SQL Basics</a>
+      <a class="topic" href="database.html#keys">Keys &amp; Relationships</a>
+      <a class="topic" href="database.html#joins">Joins</a>
+      <a class="topic" href="database.html#acid">ACID &amp; Transactions</a>
+      <a class="topic" href="database.html#normal">Normalization</a>
+      <a class="topic" href="database.html#nosql">NoSQL Types</a>
+      <a class="topic" href="database.html#mongo">MongoDB</a>
+      <a class="topic" href="database.html#aggregation">Aggregation Pipeline</a>
+      <a class="topic" href="database.html#indexing">Indexing</a>
+      <a class="topic" href="database.html#redis">Redis</a>
+      <a class="topic" href="database.html#caching">Caching with Redis</a>
+      <a class="topic" href="database.html#choose">Choosing a Database</a>
+    </div>
+
+    <div class="group" data-group="Backend System Design">
+      <h2><span class="k">System Design</span> <a href="backend.html">Backend</a></h2>
+      <p class="sub">Scaling, load balancing, distributed systems</p>
+      <a class="topic" href="backend.html#scaling">Scaling: Vertical vs Horizontal</a>
+      <a class="topic" href="backend.html#lb">Load Balancers</a>
+      <a class="topic" href="backend.html#lbalgo">LB Algorithms &amp; Methods</a>
+      <a class="topic" href="backend.html#proxy">Proxy vs Reverse Proxy</a>
+      <a class="topic" href="backend.html#caching">Caching Strategies</a>
+      <a class="topic" href="backend.html#cdn">CDN</a>
+      <a class="topic" href="backend.html#dbscale">DB Scaling: Replication &amp; Sharding</a>
+      <a class="topic" href="backend.html#cap">CAP Theorem</a>
+      <a class="topic" href="backend.html#queue">Message Queues</a>
+      <a class="topic" href="backend.html#ratelimit">Rate Limiting</a>
+      <a class="topic" href="backend.html#rest">REST API Design</a>
+      <a class="topic" href="backend.html#monomicro">Monolith vs Microservices</a>
+    </div>
+
+    <div class="group" data-group="Docker DevOps">
+      <h2><span class="k">DevOps</span> <a href="docker.html">Docker</a></h2>
+      <p class="sub">Containers, images, Compose</p>
+      <a class="topic" href="docker.html#what">What is Docker</a>
+      <a class="topic" href="docker.html#vsvm">Containers vs VMs</a>
+      <a class="topic" href="docker.html#concepts">Images, Containers &amp; Registry</a>
+      <a class="topic" href="docker.html#dockerfile">Dockerfile</a>
+      <a class="topic" href="docker.html#commands">Common Commands</a>
+      <a class="topic" href="docker.html#layers">Layers &amp; Build Caching</a>
+      <a class="topic" href="docker.html#multistage">Multi-stage Builds</a>
+      <a class="topic" href="docker.html#volumes">Volumes (Persistence)</a>
+      <a class="topic" href="docker.html#networks">Networking</a>
+      <a class="topic" href="docker.html#compose">Docker Compose</a>
+      <a class="topic" href="docker.html#best">Best Practices</a>
+    </div>
+
+    <div class="group" data-group="HTML CSS TypeScript">
+      <h2><span class="k">Fundamentals</span> <a href="htmlcss.html">HTML / CSS / TS</a></h2>
+      <p class="sub">Layout, responsive, TypeScript</p>
+      <a class="topic" href="htmlcss.html#semantic">Semantic HTML</a>
+      <a class="topic" href="htmlcss.html#a11y">Accessibility</a>
+      <a class="topic" href="htmlcss.html#meta">Meta Tags</a>
+      <a class="topic" href="htmlcss.html#boxmodel">Box Model</a>
+      <a class="topic" href="htmlcss.html#flexbox">Flexbox</a>
+      <a class="topic" href="htmlcss.html#grid">CSS Grid</a>
+      <a class="topic" href="htmlcss.html#position">Position</a>
+      <a class="topic" href="htmlcss.html#zindex">Z-index</a>
+      <a class="topic" href="htmlcss.html#specificity">Specificity &amp; Cascade</a>
+      <a class="topic" href="htmlcss.html#pseudo">Pseudo-class vs Pseudo-element</a>
+      <a class="topic" href="htmlcss.html#responsive">Responsive Design</a>
+      <a class="topic" href="htmlcss.html#tailwind">Tailwind CSS</a>
+      <a class="topic" href="htmlcss.html#ts-basics">TypeScript Basics</a>
+      <a class="topic" href="htmlcss.html#ts-advanced">TypeScript Advanced</a>
+    </div>
+
+    <div class="group" data-group="Problems Interview Q&amp;A coding">
+      <h2><span class="k">Practice</span> <a href="problems.html">Problems &amp; Q&amp;A</a></h2>
+      <p class="sub">FAQ + classic coding problems</p>
+      <a class="topic" href="problems.html#react-q">FAQ — React Questions</a>
+      <a class="topic" href="problems.html#next-q">FAQ — Next.js Questions</a>
+      <a class="topic" href="problems.html#backend-q">FAQ — Backend &amp; DB Questions</a>
+      <a class="topic" href="problems.html#c-debounce">Implement Debounce</a>
+      <a class="topic" href="problems.html#c-throttle">Implement Throttle</a>
+      <a class="topic" href="problems.html#c-deepclone">Deep Clone an Object</a>
+      <a class="topic" href="problems.html#c-flatten">Flatten a Nested Array</a>
+      <a class="topic" href="problems.html#c-memoize">Implement Memoize</a>
+      <a class="topic" href="problems.html#c-curry">Currying</a>
+      <a class="topic" href="problems.html#c-promiseall">Implement Promise.all</a>
+      <a class="topic" href="problems.html#c-dedupe">Remove Duplicates</a>
+      <a class="topic" href="problems.html#c-groupby">Group By</a>
+      <a class="topic" href="problems.html#c-counter">useState Counter Bug</a>
+      <a class="topic" href="problems.html#c-fetch">Build a useFetch Hook</a>
+    </div>
+
+  </div>
+  <div id="idx-none">No topics match your filter.</div>
+</div>
+
+<footer>All topics · part of the SD Notes set · global filter across every page · press <code>/</code> to search.</footer>
+
+<script>
+(function () {
+  const search = document.getElementById('search');
+  const groups = Array.from(document.querySelectorAll('.group'));
+  const topics = Array.from(document.querySelectorAll('.topic'));
+  const none = document.getElementById('idx-none');
+  const count = document.getElementById('count');
+  const body = document.body;
+
+  // Build a lowercase searchable string for each topic: its title + its group name.
+  topics.forEach(t => {
+    const g = t.closest('.group');
+    const groupName = (g.dataset.group || '') + ' ' + g.querySelector('h2 a').textContent;
+    t._s = (t.textContent + ' ' + groupName).toLowerCase();
+    // Add a small page badge (shown only while filtering) for cross-page context.
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = '· ' + g.querySelector('h2 a').textContent;
+    t.appendChild(badge);
+  });
+
+  const total = topics.length;
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    body.classList.toggle('filtering', q.length > 0);
+    let visible = 0;
+
+    groups.forEach(g => {
+      let groupVisible = 0;
+      g.querySelectorAll('.topic').forEach(t => {
+        const match = !q || t._s.includes(q);
+        t.classList.toggle('hidden', !match);
+        if (match) { groupVisible++; visible++; }
+      });
+      g.classList.toggle('hidden', groupVisible === 0);
+    });
+
+    none.style.display = visible ? 'none' : 'block';
+    count.textContent = q ? (visible + ' of ' + total + ' topics') : (total + ' topics across 10 pages');
+  }
+
+  search.addEventListener('input', apply);
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && document.activeElement !== search) { e.preventDefault(); search.focus(); }
+    if (e.key === 'Escape' && document.activeElement === search) { search.value = ''; apply(); search.blur(); }
+  });
+  apply();
+})();
+</script>
+
+</body>
+</html>
