@@ -45,6 +45,8 @@
     <a href="#c-groupby">· Group By</a>
     <a href="#c-counter">· useState Counter Bug</a>
     <a href="#c-fetch">· useFetch Hook</a>
+    <a href="#c-arrays">· Array Problems</a>
+    <a href="#c-strings">· String Problems</a>
   </nav>
 
   <main class="content">
@@ -363,18 +365,178 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
 
     <section id="c-curry">
       <div class="sec-head"><span class="num">10</span><h2>Currying</h2></div>
-      <p>Transform <code>f(a, b, c)</code> into <code>f(a)(b)(c)</code> — calling one argument at a time.</p>
-<pre><span class="k">function</span> <span class="f">curry</span>(fn) {
+      <p>Transform <code>f(a, b, c)</code> into <code>f(a)(b)(c)</code> and explore partial application, infinite currying, spread, optional args, and <code>this</code> context.</p>
+
+      <p><strong>1. Basic Currying</strong></p>
+<pre><span class="k">function</span> <span class="f">curry</span>(func) {
   <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
-    <span class="k">if</span> (args.length &gt;= fn.length) <span class="k">return</span> fn.<span class="f">apply</span>(<span class="k">this</span>, args);
-    <span class="k">return</span> (...next) =&gt; <span class="f">curried</span>.<span class="f">apply</span>(<span class="k">this</span>, [...args, ...next]);
+    <span class="k">if</span> (args.length &gt;= func.length) {
+      <span class="k">return</span> <span class="f">func</span>(...args);
+    }
+    <span class="k">return</span> <span class="k">function</span> (...moreArgs) {
+      <span class="k">return</span> <span class="f">curried</span>(...args.<span class="f">concat</span>(moreArgs));
+    };
   };
 }
 
-<span class="k">const</span> add = (a, b, c) =&gt; a + b + c;
-<span class="k">const</span> curried = <span class="f">curry</span>(add);
-<span class="f">curried</span>(<span class="n">1</span>)(<span class="n">2</span>)(<span class="n">3</span>);   <span class="c">// 6</span>
-<span class="f">curried</span>(<span class="n">1</span>, <span class="n">2</span>)(<span class="n">3</span>);   <span class="c">// 6</span></pre>
+<span class="k">function</span> <span class="f">multiply</span>(a, b, c) {
+  <span class="k">return</span> a * b * c;
+}
+
+<span class="k">const</span> curriedMultiply = <span class="f">curry</span>(multiply);
+
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedMultiply</span>(<span class="n">2</span>)(<span class="n">3</span>)(<span class="n">4</span>)); <span class="c">// 24</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedMultiply</span>(<span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>)); <span class="c">// 24</span></pre>
+
+      <p><strong>2. Currying a Function with Multiple Parameters</strong></p>
+<pre><span class="k">function</span> <span class="f">curry</span>(func) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
+    <span class="k">if</span> (args.length &gt;= func.length) {
+      <span class="k">return</span> <span class="f">func</span>(...args);
+    }
+    <span class="k">return</span> <span class="k">function</span> (...moreArgs) {
+      <span class="k">return</span> <span class="f">curried</span>(...args.<span class="f">concat</span>(moreArgs));
+    };
+  };
+}
+
+<span class="k">function</span> <span class="f">sumFun</span>(a, b, c, d) {
+  <span class="k">return</span> a + b + c + d;
+}
+
+<span class="k">const</span> curriedSum = <span class="f">curry</span>(sumFun);
+
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedSum</span>(<span class="n">1</span>)(<span class="n">2</span>)(<span class="n">3</span>)(<span class="n">4</span>)); <span class="c">// 10</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedSum</span>(<span class="n">1</span>, <span class="n">2</span>)(<span class="n">3</span>, <span class="n">4</span>)); <span class="c">// 10</span></pre>
+
+      <p><strong>3. Infinite Currying</strong></p>
+<pre><span class="k">function</span> <span class="f">infiniteCurry</span>(func) {
+  <span class="k">const</span> next = (...args) =&gt; {
+    <span class="k">return</span> (...moreArgs) =&gt; {
+      <span class="k">if</span> (moreArgs.length === <span class="n">0</span>) {
+        <span class="k">return</span> <span class="f">func</span>(...args);
+      }
+      <span class="k">return</span> <span class="f">next</span>(...args, ...moreArgs);
+    };
+  };
+  <span class="k">return</span> <span class="f">next</span>();
+}
+
+<span class="k">const</span> sum = <span class="f">infiniteCurry</span>((...nums) =&gt; nums.<span class="f">reduce</span>((acc, num) =&gt; acc + num, <span class="n">0</span>));
+
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">sum</span>(<span class="n">1</span>)(<span class="n">2</span>)(<span class="n">3</span>)(<span class="n">4</span>)()); <span class="c">// 10</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">sum</span>(<span class="n">5</span>)(<span class="n">10</span>)(<span class="n">15</span>)(<span class="n">20</span>)()); <span class="c">// 50</span></pre>
+
+      <p><strong>4. Curried Function with Partial Application</strong></p>
+<pre><span class="k">function</span> <span class="f">partial</span>(func, ...fixedArgs) {
+  <span class="k">return</span> <span class="k">function</span> (...remainingArgs) {
+    <span class="k">return</span> <span class="f">func</span>(...fixedArgs, ...remainingArgs);
+  };
+}
+
+<span class="k">function</span> <span class="f">multiplyPartial</span>(a, b, c) {
+  <span class="k">return</span> a * b * c;
+}
+
+<span class="k">const</span> partialMultiply = <span class="f">partial</span>(multiplyPartial, <span class="n">2</span>);
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">partialMultiply</span>(<span class="n">3</span>, <span class="n">4</span>)); <span class="c">// 24</span></pre>
+
+      <p><strong>5. Currying with Multiple Functions</strong></p>
+<pre><span class="k">function</span> <span class="f">compose</span>(...funcs) {
+  <span class="k">return</span> <span class="k">function</span> (value) {
+    <span class="k">return</span> funcs.<span class="f">reduceRight</span>((acc, fn) =&gt; <span class="f">fn</span>(acc), value);
+  };
+}
+
+<span class="k">function</span> <span class="f">add2</span>(x) {
+  <span class="k">return</span> x + <span class="n">2</span>;
+}
+
+<span class="k">function</span> <span class="f">multiplyBy3</span>(x) {
+  <span class="k">return</span> x * <span class="n">3</span>;
+}
+
+<span class="k">const</span> composedFunction = <span class="f">compose</span>(add2, multiplyBy3);
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">composedFunction</span>(<span class="n">5</span>)); <span class="c">// 17</span></pre>
+
+      <p><strong>6. Currying with Fixed Number of Arguments</strong></p>
+<pre><span class="k">function</span> <span class="f">curryN</span>(func, n) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
+    <span class="k">if</span> (args.length &gt;= n) {
+      <span class="k">return</span> <span class="f">func</span>(...args);
+    }
+    <span class="k">return</span> (...moreArgs) =&gt; <span class="f">curried</span>(...args, ...moreArgs);
+  };
+}
+
+<span class="k">function</span> <span class="f">add</span>(a, b, c) {
+  <span class="k">return</span> a + b + c;
+}
+
+<span class="k">const</span> curriedAdd = <span class="f">curryN</span>(add, <span class="n">3</span>);
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedAdd</span>(<span class="n">1</span>)(<span class="n">2</span>)(<span class="n">3</span>)); <span class="c">// 6</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedAdd</span>(<span class="n">1</span>, <span class="n">2</span>)(<span class="n">3</span>)); <span class="c">// 6</span></pre>
+
+      <p><strong>7. Currying a Function with Spread Arguments</strong></p>
+<pre><span class="k">function</span> <span class="f">curryWithSpread</span>(func) {
+  <span class="k">const</span> next = (...args) =&gt; {
+    <span class="k">return</span> (...moreArgs) =&gt; {
+      <span class="k">if</span> (moreArgs.length === <span class="n">0</span>) {
+        <span class="k">return</span> <span class="f">func</span>(...args);
+      }
+      <span class="k">return</span> <span class="f">next</span>(...args.<span class="f">concat</span>(moreArgs));
+    };
+  };
+  <span class="k">return</span> <span class="f">next</span>();
+}
+
+<span class="k">const</span> curriedSum2 = <span class="f">curryWithSpread</span>((...nums) =&gt; nums.<span class="f">reduce</span>((acc, num) =&gt; acc + num, <span class="n">0</span>));
+
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedSum2</span>(<span class="n">1</span>, <span class="n">2</span>)(<span class="n">3</span>)(<span class="n">4</span>)()); <span class="c">// 10</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedSum2</span>(<span class="n">5</span>)(<span class="n">10</span>, <span class="n">15</span>)()); <span class="c">// 30</span></pre>
+
+      <p><strong>8. Curried Function with Optional Arguments</strong></p>
+<pre><span class="k">function</span> <span class="f">curryOptional</span>(func) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
+    <span class="k">return</span> <span class="k">function</span> (...moreArgs) {
+      <span class="k">const</span> allArgs = args.<span class="f">concat</span>(moreArgs);
+      <span class="k">if</span> (moreArgs.length === <span class="n">0</span>) {
+        <span class="k">return</span> <span class="f">func</span>(...allArgs);
+      }
+      <span class="k">return</span> <span class="f">curried</span>(...allArgs);
+    };
+  };
+}
+
+<span class="k">function</span> <span class="f">sumOptional</span>(a = <span class="n">0</span>, b = <span class="n">0</span>, c = <span class="n">0</span>) {
+  <span class="k">return</span> a + b + c;
+}
+
+<span class="k">const</span> curriedSum3 = <span class="f">curryOptional</span>(sumOptional);
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedSum3</span>(<span class="n">1</span>)(<span class="n">2</span>, <span class="n">3</span>)); <span class="c">// 6</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">curriedSum3</span>(<span class="n">1</span>)(<span class="n">2</span>)()); <span class="c">// 3</span></pre>
+
+      <p><strong>9. Currying with Context (<code>this</code>)</strong></p>
+<pre><span class="k">function</span> <span class="f">curryWithContext</span>(func) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
+    <span class="k">return</span> (...moreArgs) =&gt; {
+      <span class="k">return</span> func.<span class="f">apply</span>(<span class="k">this</span>, [...args, ...moreArgs]);
+    };
+  };
+}
+
+<span class="k">const</span> obj = {
+  name: <span class="s">'Alice'</span>,
+  <span class="f">greet</span>(greeting, punctuation) {
+    <span class="k">return</span> <span class="s">`${greeting}, ${<span class="k">this</span>.name}${punctuation}`</span>;
+  }
+};
+
+<span class="k">const</span> curriedGreet = <span class="f">curryWithContext</span>(obj.greet);
+<span class="k">const</span> boundGreet = curriedGreet.<span class="f">bind</span>(obj);
+
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">boundGreet</span>(<span class="s">'Hello'</span>)(<span class="s">'!'</span>)); <span class="c">// Hello, Alice!</span>
+<span class="f">console</span>.<span class="f">log</span>(<span class="f">boundGreet</span>(<span class="s">'Hi'</span>)(<span class="s">'!!!'</span>)); <span class="c">// Hi, Alice!!!</span></pre>
     </section>
 
     <section id="c-promiseall">
@@ -483,6 +645,306 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
 
 <span class="c">// Usage</span>
 <span class="k">const</span> { data, loading, error } = <span class="f">useFetch</span>(<span class="s">'/api/users'</span>);</pre>
+    </section>
+
+    <section id="c-arrays">
+      <div class="sec-head"><span class="num">16</span><h2>Array Problems</h2></div>
+      <p>A grab-bag of classic array interview questions. The <em>method</em> matters as much as the answer — note where a <code>Map</code>/<code>Set</code> turns an O(n²) scan into O(n).</p>
+
+      <p><strong>1. Count Duplicates (frequency map)</strong></p>
+<pre><span class="k">const</span> <span class="f">countDuplicates</span> = (arr) =&gt; {
+  <span class="k">return</span> arr.<span class="f">reduce</span>((acc, num) =&gt; {
+    acc[num] = (acc[num] || <span class="n">0</span>) + <span class="n">1</span>;
+    <span class="k">return</span> acc;
+  }, {});
+};
+
+<span class="f">countDuplicates</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">4</span>, <span class="n">4</span>, <span class="n">5</span>]);
+<span class="c">// { '1': 1, '2': 2, '3': 1, '4': 3, '5': 1 }</span></pre>
+
+      <p><strong>2. Find Duplicate Values</strong> — track what you've seen; collect repeats in a <code>Set</code> so a value seen 3+ times is reported once.</p>
+<pre><span class="k">function</span> <span class="f">findDuplicates</span>(arr) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">const</span> duplicates = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">for</span> (<span class="k">const</span> num <span class="k">of</span> arr) {
+    <span class="k">if</span> (seen.<span class="f">has</span>(num)) duplicates.<span class="f">add</span>(num);
+    <span class="k">else</span> seen.<span class="f">add</span>(num);
+  }
+  <span class="k">return</span> [...duplicates];
+}
+
+<span class="f">findDuplicates</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">1</span>, <span class="n">2</span>]); <span class="c">// [1, 2]</span></pre>
+
+      <p><strong>3. Numbers Appearing Exactly Once</strong> — first and last index match only for singletons.</p>
+<pre><span class="k">const</span> <span class="f">findUnique</span> = (arr) =&gt;
+  arr.<span class="f">filter</span>((num) =&gt; arr.<span class="f">indexOf</span>(num) === arr.<span class="f">lastIndexOf</span>(num));
+
+<span class="f">findUnique</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">4</span>, <span class="n">5</span>]); <span class="c">// [1, 3, 5]</span></pre>
+      <div class="callout warn">Readable but O(n²) — <code>indexOf</code>/<code>lastIndexOf</code> scan the array for every element. For large inputs, build a frequency map (problem 1) and keep keys with count <code>=== 1</code>.</div>
+
+      <p><strong>4. Two Sum</strong> — one pass with a value→index <code>Map</code>; O(n) instead of the O(n²) double loop.</p>
+<pre><span class="k">function</span> <span class="f">twoSum</span>(nums, target) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Map</span>(); <span class="c">// value -&gt; index</span>
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; nums.length; i++) {
+    <span class="k">const</span> need = target - nums[i];
+    <span class="k">if</span> (seen.<span class="f">has</span>(need)) <span class="k">return</span> [seen.<span class="f">get</span>(need), i];
+    seen.<span class="f">set</span>(nums[i], i);
+  }
+  <span class="k">return</span> [];
+}
+
+<span class="f">twoSum</span>([<span class="n">2</span>, <span class="n">7</span>, <span class="n">11</span>, <span class="n">15</span>], <span class="n">9</span>); <span class="c">// [0, 1]</span></pre>
+
+      <p><strong>5. Binary Search</strong> — input must be sorted; halve the search range each step → O(log n).</p>
+<pre><span class="k">function</span> <span class="f">binarySearch</span>(arr, target) {
+  <span class="k">let</span> left = <span class="n">0</span>;
+  <span class="k">let</span> right = arr.length - <span class="n">1</span>;
+  <span class="k">while</span> (left &lt;= right) {
+    <span class="k">const</span> mid = <span class="f">Math</span>.<span class="f">floor</span>((left + right) / <span class="n">2</span>);
+    <span class="k">if</span> (arr[mid] === target) <span class="k">return</span> mid;
+    <span class="k">if</span> (target &gt; arr[mid]) left = mid + <span class="n">1</span>;
+    <span class="k">else</span> right = mid - <span class="n">1</span>;
+  }
+  <span class="k">return</span> -<span class="n">1</span>;
+}
+
+<span class="f">binarySearch</span>([<span class="n">1</span>, <span class="n">3</span>, <span class="n">5</span>, <span class="n">7</span>, <span class="n">9</span>], <span class="n">7</span>); <span class="c">// 3</span></pre>
+
+      <p><strong>6. Reverse Array (in place)</strong> — two pointers swap inward; O(1) extra space.</p>
+<pre><span class="k">function</span> <span class="f">reverseArray</span>(arr) {
+  <span class="k">let</span> left = <span class="n">0</span>;
+  <span class="k">let</span> right = arr.length - <span class="n">1</span>;
+  <span class="k">while</span> (left &lt; right) {
+    [arr[left], arr[right]] = [arr[right], arr[left]];
+    left++;
+    right--;
+  }
+  <span class="k">return</span> arr;
+}
+
+<span class="f">reverseArray</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>]); <span class="c">// [5, 4, 3, 2, 1]</span></pre>
+
+      <p><strong>7. Second Largest Number</strong> — single pass tracking the top two; O(n), no sort.</p>
+<pre><span class="k">function</span> <span class="f">secondLargest</span>(arr) {
+  <span class="k">let</span> max = -<span class="f">Infinity</span>;
+  <span class="k">let</span> second = -<span class="f">Infinity</span>;
+  <span class="k">for</span> (<span class="k">const</span> num <span class="k">of</span> arr) {
+    <span class="k">if</span> (num &gt; max) {
+      second = max;
+      max = num;
+    } <span class="k">else if</span> (num &gt; second &amp;&amp; num !== max) {
+      second = num;
+    }
+  }
+  <span class="k">return</span> second;
+}
+
+<span class="f">secondLargest</span>([<span class="n">10</span>, <span class="n">5</span>, <span class="n">8</span>, <span class="n">20</span>, <span class="n">20</span>]); <span class="c">// 10</span></pre>
+
+      <p><strong>8. Maximum Product of Two</strong></p>
+<pre><span class="k">function</span> <span class="f">maxProduct</span>(arr) {
+  arr.<span class="f">sort</span>((a, b) =&gt; a - b);
+  <span class="k">return</span> arr[arr.length - <span class="n">1</span>] * arr[arr.length - <span class="n">2</span>];
+}
+
+<span class="f">maxProduct</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>]); <span class="c">// 12 (3 * 4)</span></pre>
+      <div class="callout warn">Sorting works for all-positive arrays. With negatives, two large negatives can beat the top two positives (e.g. <code>[-9, -8, 1, 2]</code> → 72), so the robust answer also checks <code>min1 * min2</code>.</div>
+
+      <p><strong>9. Array Intersection</strong> — <code>Set</code> membership makes the filter O(1) per item.</p>
+<pre><span class="k">function</span> <span class="f">intersection</span>(arr1, arr2) {
+  <span class="k">const</span> set2 = <span class="k">new</span> <span class="f">Set</span>(arr2);
+  <span class="k">return</span> [...<span class="k">new</span> <span class="f">Set</span>(arr1)].<span class="f">filter</span>((item) =&gt; set2.<span class="f">has</span>(item));
+}
+
+<span class="f">intersection</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">2</span>, <span class="n">1</span>], [<span class="n">2</span>, <span class="n">2</span>]); <span class="c">// [2]</span></pre>
+
+      <p><strong>10. Find Missing Numbers (gaps in range)</strong></p>
+<pre><span class="k">function</span> <span class="f">findMissingNumbers</span>(arr) {
+  <span class="k">const</span> sorted = [...arr].<span class="f">sort</span>((a, b) =&gt; a - b);
+  <span class="k">const</span> missing = [];
+  <span class="k">for</span> (<span class="k">let</span> i = sorted[<span class="n">0</span>]; i &lt; sorted[sorted.length - <span class="n">1</span>]; i++) {
+    <span class="k">if</span> (!sorted.<span class="f">includes</span>(i)) missing.<span class="f">push</span>(i);
+  }
+  <span class="k">return</span> missing;
+}
+
+<span class="f">findMissingNumbers</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>]); <span class="c">// [3]</span></pre>
+
+      <p><strong>11. Rotate Array (right by k)</strong></p>
+<pre><span class="k">function</span> <span class="f">rotateArray</span>(arr, k) {
+  <span class="k">const</span> part1 = arr.<span class="f">slice</span>(<span class="n">0</span>, arr.length - k);
+  <span class="k">const</span> part2 = arr.<span class="f">slice</span>(arr.length - k);
+  <span class="k">return</span> [...part2, ...part1];
+}
+
+<span class="f">rotateArray</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>, <span class="n">7</span>], <span class="n">3</span>); <span class="c">// [5, 6, 7, 1, 2, 3, 4]</span></pre>
+
+      <p><strong>12. Pairs With Target Sum</strong> — same one-pass <code>Set</code> trick as Two Sum.</p>
+<pre><span class="k">function</span> <span class="f">findPairsWithSum</span>(arr, target) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">const</span> pairs = [];
+  <span class="k">for</span> (<span class="k">const</span> num <span class="k">of</span> arr) {
+    <span class="k">const</span> complement = target - num;
+    <span class="k">if</span> (seen.<span class="f">has</span>(complement)) pairs.<span class="f">push</span>([complement, num]);
+    seen.<span class="f">add</span>(num);
+  }
+  <span class="k">return</span> pairs;
+}
+
+<span class="f">findPairsWithSum</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>], <span class="n">6</span>); <span class="c">// [[1, 5], [2, 4]]</span></pre>
+
+      <p><strong>13. Bubble Sort</strong> — adjacent swaps; O(n²), shown for completeness.</p>
+<pre><span class="k">function</span> <span class="f">bubbleSort</span>(arr) {
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; arr.length; i++) {
+    <span class="k">for</span> (<span class="k">let</span> j = <span class="n">0</span>; j &lt; arr.length - i - <span class="n">1</span>; j++) {
+      <span class="k">if</span> (arr[j] &gt; arr[j + <span class="n">1</span>]) {
+        [arr[j], arr[j + <span class="n">1</span>]] = [arr[j + <span class="n">1</span>], arr[j]];
+      }
+    }
+  }
+  <span class="k">return</span> arr;
+}
+
+<span class="f">bubbleSort</span>([<span class="n">5</span>, <span class="n">3</span>, <span class="n">8</span>, <span class="n">1</span>, <span class="n">2</span>]); <span class="c">// [1, 2, 3, 5, 8]</span></pre>
+    </section>
+
+    <section id="c-strings">
+      <div class="sec-head"><span class="num">17</span><h2>String Problems</h2></div>
+      <p>The string-manipulation questions that show up constantly. Watch for the method: a frequency map or sliding window beats nested scans.</p>
+
+      <p><strong>1. Reverse a String</strong></p>
+<pre><span class="k">const</span> <span class="f">reverseString</span> = (str) =&gt; str.<span class="f">split</span>(<span class="s">''</span>).<span class="f">reverse</span>().<span class="f">join</span>(<span class="s">''</span>);
+
+<span class="f">reverseString</span>(<span class="s">'hello'</span>); <span class="c">// 'olleh'</span></pre>
+      <p>Without array methods — walk the string back-to-front and concatenate:</p>
+<pre><span class="k">function</span> <span class="f">reverseStringLoop</span>(str) {
+  <span class="k">let</span> result = <span class="s">''</span>;
+  <span class="k">for</span> (<span class="k">let</span> i = str.length - <span class="n">1</span>; i &gt;= <span class="n">0</span>; i--) {
+    result += str[i];
+  }
+  <span class="k">return</span> result;
+}
+
+<span class="f">reverseStringLoop</span>(<span class="s">'hello'</span>); <span class="c">// 'olleh'</span></pre>
+
+      <p><strong>2. Check Palindrome</strong> — normalize first (strip non-alphanumerics, lowercase), then compare to its reverse.</p>
+<pre><span class="k">function</span> <span class="f">isPalindrome</span>(str) {
+  <span class="k">const</span> clean = str.<span class="f">toLowerCase</span>().<span class="f">replace</span>(<span class="s">/[^a-z0-9]/g</span>, <span class="s">''</span>);
+  <span class="k">return</span> clean === clean.<span class="f">split</span>(<span class="s">''</span>).<span class="f">reverse</span>().<span class="f">join</span>(<span class="s">''</span>);
+}
+
+<span class="f">isPalindrome</span>(<span class="s">'A man, a plan, a canal: Panama'</span>); <span class="c">// true</span></pre>
+
+      <p><strong>3. Character Frequency</strong></p>
+<pre><span class="k">const</span> <span class="f">charCount</span> = (str) =&gt;
+  [...str].<span class="f">reduce</span>((acc, ch) =&gt; {
+    acc[ch] = (acc[ch] || <span class="n">0</span>) + <span class="n">1</span>;
+    <span class="k">return</span> acc;
+  }, {});
+
+<span class="f">charCount</span>(<span class="s">'hello'</span>); <span class="c">// { h: 1, e: 1, l: 2, o: 1 }</span></pre>
+      <p>Counting only the <strong>duplicate</strong> characters — build the frequency map, then keep the entries with a count above 1:</p>
+<pre><span class="k">function</span> <span class="f">countDuplicateChars</span>(str) {
+  <span class="k">const</span> count = {};
+  <span class="k">for</span> (<span class="k">const</span> ch <span class="k">of</span> str) count[ch] = (count[ch] || <span class="n">0</span>) + <span class="n">1</span>;
+
+  <span class="k">const</span> duplicates = {};
+  <span class="k">for</span> (<span class="k">const</span> ch <span class="k">in</span> count) {
+    <span class="k">if</span> (count[ch] &gt; <span class="n">1</span>) duplicates[ch] = count[ch];
+  }
+  <span class="k">return</span> duplicates;
+}
+
+<span class="f">countDuplicateChars</span>(<span class="s">'programming'</span>); <span class="c">// { r: 2, g: 2, m: 2 }</span></pre>
+
+      <p><strong>4. First Non-Repeating Character</strong> — count in one pass, then return the first with count 1.</p>
+<pre><span class="k">function</span> <span class="f">firstUniqueChar</span>(str) {
+  <span class="k">const</span> count = {};
+  <span class="k">for</span> (<span class="k">const</span> ch <span class="k">of</span> str) count[ch] = (count[ch] || <span class="n">0</span>) + <span class="n">1</span>;
+  <span class="k">for</span> (<span class="k">const</span> ch <span class="k">of</span> str) <span class="k">if</span> (count[ch] === <span class="n">1</span>) <span class="k">return</span> ch;
+  <span class="k">return</span> <span class="k">null</span>;
+}
+
+<span class="f">firstUniqueChar</span>(<span class="s">'swiss'</span>); <span class="c">// 'w'</span></pre>
+
+      <p><strong>5. Check Anagram</strong> — two strings are anagrams if their sorted characters match.</p>
+<pre><span class="k">function</span> <span class="f">isAnagram</span>(a, b) {
+  <span class="k">const</span> normalize = (s) =&gt; s.<span class="f">toLowerCase</span>().<span class="f">split</span>(<span class="s">''</span>).<span class="f">sort</span>().<span class="f">join</span>(<span class="s">''</span>);
+  <span class="k">return</span> <span class="f">normalize</span>(a) === <span class="f">normalize</span>(b);
+}
+
+<span class="f">isAnagram</span>(<span class="s">'listen'</span>, <span class="s">'silent'</span>); <span class="c">// true</span></pre>
+
+      <p><strong>6. Reverse Words in a Sentence</strong></p>
+<pre><span class="k">const</span> <span class="f">reverseWords</span> = (str) =&gt; str.<span class="f">trim</span>().<span class="f">split</span>(<span class="s">/\s+/</span>).<span class="f">reverse</span>().<span class="f">join</span>(<span class="s">' '</span>);
+
+<span class="f">reverseWords</span>(<span class="s">'the sky is blue'</span>); <span class="c">// 'blue is sky the'</span></pre>
+
+      <p><strong>7. Count Vowels</strong></p>
+<pre><span class="k">function</span> <span class="f">countVowels</span>(str) {
+  <span class="k">const</span> matches = str.<span class="f">match</span>(<span class="s">/[aeiou]/gi</span>);
+  <span class="k">return</span> matches ? matches.length : <span class="n">0</span>;
+}
+
+<span class="f">countVowels</span>(<span class="s">'Hello World'</span>); <span class="c">// 3</span></pre>
+
+      <p><strong>8. Title Case (capitalize each word)</strong></p>
+<pre><span class="k">const</span> <span class="f">titleCase</span> = (str) =&gt;
+  str
+    .<span class="f">toLowerCase</span>()
+    .<span class="f">split</span>(<span class="s">' '</span>)
+    .<span class="f">map</span>((w) =&gt; w.<span class="f">charAt</span>(<span class="n">0</span>).<span class="f">toUpperCase</span>() + w.<span class="f">slice</span>(<span class="n">1</span>))
+    .<span class="f">join</span>(<span class="s">' '</span>);
+
+<span class="f">titleCase</span>(<span class="s">'hello world'</span>); <span class="c">// 'Hello World'</span></pre>
+
+      <p><strong>9. Remove Duplicate Characters</strong></p>
+<pre><span class="k">const</span> <span class="f">removeDuplicates</span> = (str) =&gt; [...<span class="k">new</span> <span class="f">Set</span>(str)].<span class="f">join</span>(<span class="s">''</span>);
+
+<span class="f">removeDuplicates</span>(<span class="s">'programming'</span>); <span class="c">// 'progamin'</span></pre>
+
+      <p><strong>10. Longest Substring Without Repeating Characters</strong> — sliding window with a <code>Set</code>; O(n).</p>
+<pre><span class="k">function</span> <span class="f">longestUnique</span>(str) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">let</span> left = <span class="n">0</span>;
+  <span class="k">let</span> best = <span class="n">0</span>;
+  <span class="k">for</span> (<span class="k">let</span> right = <span class="n">0</span>; right &lt; str.length; right++) {
+    <span class="k">while</span> (seen.<span class="f">has</span>(str[right])) {
+      seen.<span class="f">delete</span>(str[left]);
+      left++;
+    }
+    seen.<span class="f">add</span>(str[right]);
+    best = <span class="f">Math</span>.<span class="f">max</span>(best, right - left + <span class="n">1</span>);
+  }
+  <span class="k">return</span> best;
+}
+
+<span class="f">longestUnique</span>(<span class="s">'abcabcbb'</span>); <span class="c">// 3 ('abc')</span></pre>
+
+      <p><strong>11. String Compression (run-length → object)</strong> — count each run of consecutive repeats into an object.</p>
+<pre><span class="k">function</span> <span class="f">compress</span>(str) {
+  <span class="k">const</span> result = {};
+  <span class="k">let</span> count = <span class="n">1</span>;
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; str.length; i++) {
+    <span class="k">if</span> (str[i] === str[i + <span class="n">1</span>]) {
+      count++;
+    } <span class="k">else</span> {
+      result[str[i]] = count;
+      count = <span class="n">1</span>;
+    }
+  }
+  <span class="k">return</span> result;
+}
+
+<span class="f">compress</span>(<span class="s">'aaabbc'</span>); <span class="c">// { a: 3, b: 2, c: 1 }</span></pre>
+      <div class="callout warn">This counts <b>consecutive</b> runs, so a character that reappears in a later run is overwritten (<code>'aabaa'</code> → <code>{ a: 2, b: 1 }</code>). For a total count across the whole string regardless of position, use <code>result[str[i]] = (result[str[i]] || 0) + count</code> or the frequency map in problem 3.</div>
+
+      <p><strong>12. Check String Rotation</strong> — <code>s2</code> is a rotation of <code>s1</code> if it's a substring of <code>s1 + s1</code>.</p>
+<pre><span class="k">function</span> <span class="f">isRotation</span>(s1, s2) {
+  <span class="k">return</span> s1.length === s2.length &amp;&amp; (s1 + s1).<span class="f">includes</span>(s2);
+}
+
+<span class="f">isRotation</span>(<span class="s">'abcde'</span>, <span class="s">'cdeab'</span>); <span class="c">// true</span></pre>
     </section>
 
     <div id="noresult">No topics match your filter.</div>

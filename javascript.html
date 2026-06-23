@@ -449,6 +449,19 @@ nums.<span class="f">forEach</span>(n =&gt; <span class="f">console</span>.<span
 <span class="c">// Chaining</span>
 nums.<span class="f">filter</span>(n =&gt; n % <span class="n">2</span>).<span class="f">map</span>(n =&gt; n ** <span class="n">2</span>).<span class="f">reduce</span>((a, b) =&gt; a + b); <span class="c">// 35</span></pre>
       <div class="callout"><b>Mutating</b> (avoid on React state): <code>push</code>, <code>pop</code>, <code>splice</code>, <code>sort</code>, <code>reverse</code>. <b>Non-mutating</b>: <code>map</code>, <code>filter</code>, <code>slice</code>, <code>concat</code>, spread.</div>
+
+      <h3>Looping: <code>for…in</code> vs <code>for…of</code> vs <code>forEach</code></h3>
+<pre><span class="k">const</span> arr = [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>];
+
+<span class="c">// for…in — iterates KEYS / indexes (+ inherited enumerable props)</span>
+<span class="k">for</span> (<span class="k">const</span> i <span class="k">in</span> arr) <span class="f">console</span>.<span class="f">log</span>(i);      <span class="c">// '0' '1' '2'  (strings!)</span>
+
+<span class="c">// for…of — iterates VALUES of any iterable (array, string, Map, Set)</span>
+<span class="k">for</span> (<span class="k">const</span> val <span class="k">of</span> arr) <span class="f">console</span>.<span class="f">log</span>(val);  <span class="c">// 'a' 'b' 'c'</span>
+
+<span class="c">// forEach — array method, one callback per element</span>
+arr.<span class="f">forEach</span>((val, i) =&gt; <span class="f">console</span>.<span class="f">log</span>(i, val)); <span class="c">// 0 'a' …</span></pre>
+      <div class="callout"><b><code>for…in</code></b> → object <b>keys</b> (and inherited enumerable props) — use for plain objects, but prefer <code>Object.keys()</code>; <b>avoid on arrays</b> (key order not guaranteed, indexes come back as strings). <b><code>for…of</code></b> → <b>values</b> of any iterable; supports <code>break</code>/<code>continue</code> and works with <code>await</code>. <b><code>forEach</code></b> → concise for arrays, but <b>can't <code>break</code></b>, ignores the callback's <code>return</code>, and won't pause for <code>await</code>.</div>
     </section>
 
     <!-- 17 -->
