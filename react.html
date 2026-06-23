@@ -46,14 +46,15 @@
     <a href="#customhooks">14 · Custom Hooks</a>
     <a href="#rerender">15 · Re-rendering</a>
     <a href="#memo">16 · React.memo</a>
-    <a href="#strict">17 · Strict Mode</a>
-    <a href="#keys">18 · Keys</a>
-    <a href="#statemgmt">19 · State Management</a>
-    <a href="#redux">20 · Redux Toolkit</a>
-    <a href="#forms">21 · Forms</a>
-    <a href="#perf">22 · Performance</a>
-    <a href="#advanced">23 · Advanced Patterns</a>
-    <a href="#microfrontend">24 · Microfrontends</a>
+    <a href="#pure">17 · Pure &amp; Impure Components</a>
+    <a href="#strict">18 · Strict Mode</a>
+    <a href="#keys">19 · Keys</a>
+    <a href="#statemgmt">20 · State Management</a>
+    <a href="#redux">21 · Redux Toolkit</a>
+    <a href="#forms">22 · Forms</a>
+    <a href="#perf">23 · Performance</a>
+    <a href="#advanced">24 · Advanced Patterns</a>
+    <a href="#microfrontend">25 · Microfrontends</a>
   </nav>
 
   <main class="content">
@@ -367,8 +368,41 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
     </section>
 
     <!-- 17 -->
+    <section id="pure">
+      <div class="sec-head"><span class="num">17</span><h2>Pure &amp; Impure Components</h2></div>
+      <p>React expects every component to behave like a <span class="term">pure function</span> of its <code>props</code>, <code>state</code>, and <code>context</code>: given the same inputs it must return the same JSX, and it must <strong>not mutate anything that existed before it rendered</strong> (no writing to outer variables, props, or pre-existing objects during render). Rendering should have no side effects — those belong in event handlers or <code>useEffect</code>.</p>
+<pre><span class="c">// ✅ Pure — same props always produce the same output</span>
+<span class="k">function</span> <span class="f">Price</span>({ amount, qty }) {
+  <span class="k">return</span> &lt;p&gt;Total: {amount * qty}&lt;/p&gt;;
+}
+
+<span class="c">// ❌ Impure — mutates an outer variable during render</span>
+<span class="k">let</span> count = 0;
+<span class="k">function</span> <span class="f">Counter</span>() {
+  count++;                       <span class="c">// side effect in render!</span>
+  <span class="k">return</span> &lt;p&gt;{count}&lt;/p&gt;;     <span class="c">// output depends on hidden state</span>
+}
+
+<span class="c">// ❌ Impure — mutates a prop / pre-existing object</span>
+<span class="k">function</span> <span class="f">List</span>({ items }) {
+  items.<span class="f">push</span>(<span class="s">'x'</span>);            <span class="c">// never mutate props</span>
+  <span class="k">return</span> &lt;ul&gt;{items.<span class="f">map</span>(i =&gt; &lt;li key={i}&gt;{i}&lt;/li&gt;)}&lt;/ul&gt;;
+}</pre>
+      <p>Purity is what makes React's optimizations safe: it can skip re-rendering memoized subtrees, reorder or restart work in Concurrent rendering, and bail out via <code>React.memo</code> only because a pure render produces the same result every time. An impure component can render correctly once and then break the moment React caches or replays it.</p>
+      <p>The historical class-based <code>React.PureComponent</code> (and the <code>shouldComponentUpdate</code> shallow-prop/state comparison) is the class-era equivalent of <code>React.memo</code> — <em>"pure"</em> there refers to skipping re-renders on shallow-equal props/state, a related but narrower idea than render purity.</p>
+      <table>
+        <tr><th></th><th>Pure component</th><th>Impure component</th></tr>
+        <tr><td>Output</td><td>Same inputs → same JSX</td><td>Output varies for same inputs</td></tr>
+        <tr><td>Side effects in render</td><td>None</td><td>Mutates externals / DOM / props</td></tr>
+        <tr><td>Safe to memoize / replay</td><td>Yes</td><td>No — can break</td></tr>
+        <tr><td>Strict Mode double render</td><td>Identical result</td><td>Reveals the bug</td></tr>
+      </table>
+      <div class="callout">Strict Mode <strong>double-invokes</strong> render in development precisely to expose impure components — if a second render changes behavior, the component isn't pure. See <a href="#strict">Strict Mode</a>.</div>
+    </section>
+
+    <!-- 18 -->
     <section id="strict">
-      <div class="sec-head"><span class="num">17</span><h2>Strict Mode</h2></div>
+      <div class="sec-head"><span class="num">18</span><h2>Strict Mode</h2></div>
       <p><code>&lt;StrictMode&gt;</code> is a development-only tool that helps catch problems. It intentionally <strong>double-invokes</strong> render functions and state initializers/reducers, and (React 18) runs an extra <strong>mount → unmount → remount</strong> cycle for each component — so an effect runs, cleans up, then runs again. This surfaces impure render logic and missing effect cleanups. It renders nothing and has <em>no effect in production</em>.</p>
 <pre>&lt;StrictMode&gt;
   &lt;App /&gt;
@@ -377,9 +411,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
 <span class="c">// nudging you to write proper cleanup and idempotent effects.</span></pre>
     </section>
 
-    <!-- 18 -->
+    <!-- 19 -->
     <section id="keys">
-      <div class="sec-head"><span class="num">18</span><h2>Keys in List Rendering</h2></div>
+      <div class="sec-head"><span class="num">19</span><h2>Keys in List Rendering</h2></div>
       <p><strong>Keys</strong> give list items a stable identity so the diffing algorithm can match them across renders — preserving component state and minimizing DOM operations.</p>
 <pre><span class="c">// ✅ Stable unique id</span>
 {users.<span class="f">map</span>(u =&gt; &lt;Row key={u.id} user={u} /&gt;)}
@@ -389,9 +423,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
       <div class="callout warn">Using array <b>index</b> as key causes bugs when the list reorders or items are inserted/removed — React mismatches elements and state "sticks" to the wrong row.</div>
     </section>
 
-    <!-- 19 -->
+    <!-- 20 -->
     <section id="statemgmt">
-      <div class="sec-head"><span class="num">19</span><h2>State Management — Context vs Redux</h2></div>
+      <div class="sec-head"><span class="num">20</span><h2>State Management — Context vs Redux</h2></div>
       <p><strong>Context API</strong> is built into React and shares a value across the tree without prop drilling. It's ideal for low-frequency global data (theme, auth, locale). Downside: every consumer re-renders when the provider value changes.</p>
       <p><strong>Redux</strong> is a predictable state container with a single store, middleware, DevTools time-travel, and selective subscriptions — better suited to large, frequently-updated, interconnected state.</p>
       <table>
@@ -404,9 +438,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
       </table>
     </section>
 
-    <!-- 20 -->
+    <!-- 21 -->
     <section id="redux">
-      <div class="sec-head"><span class="num">20</span><h2>Redux Toolkit, Flow &amp; Middleware</h2></div>
+      <div class="sec-head"><span class="num">21</span><h2>Redux Toolkit, Flow &amp; Middleware</h2></div>
       <h3>Redux data flow (one-way)</h3>
       <p><span class="term">UI dispatches an Action → Reducer (pure function) computes new State → Store updates → subscribed components re-render.</span></p>
       <figure class="diagram">
@@ -466,9 +500,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
       <p>Serializes the store to storage (e.g. <code>localStorage</code>) and rehydrates it on reload, so state survives a page refresh.</p>
     </section>
 
-    <!-- 21 -->
+    <!-- 22 -->
     <section id="forms">
-      <div class="sec-head"><span class="num">21</span><h2>Forms</h2></div>
+      <div class="sec-head"><span class="num">22</span><h2>Forms</h2></div>
       <h3>Controlled vs Uncontrolled</h3>
 <pre><span class="c">// Controlled — value lives in React state</span>
 <span class="k">function</span> <span class="f">Controlled</span>() {
@@ -494,9 +528,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
   <span class="f">useForm</span>({ resolver: <span class="f">yupResolver</span>(schema) });</pre>
     </section>
 
-    <!-- 22 -->
+    <!-- 23 -->
     <section id="perf">
-      <div class="sec-head"><span class="num">22</span><h2>Performance</h2></div>
+      <div class="sec-head"><span class="num">23</span><h2>Performance</h2></div>
       <h3>Debouncing vs Throttling</h3>
 <pre><span class="c">// Debounce — run only after activity STOPS for N ms (search input)</span>
 <span class="k">function</span> <span class="f">debounce</span>(fn, delay) {
@@ -527,9 +561,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
       <p>Other techniques: <strong>memoization</strong> (<code>React.memo</code>/<code>useMemo</code>/<code>useCallback</code>), <strong>virtualization/windowing</strong> (render only visible rows with react-window), and <strong>infinite scroll</strong> (load more as the user nears the bottom via <code>IntersectionObserver</code>).</p>
     </section>
 
-    <!-- 23 -->
+    <!-- 24 -->
     <section id="advanced">
-      <div class="sec-head"><span class="num">23</span><h2>Advanced Patterns</h2></div>
+      <div class="sec-head"><span class="num">24</span><h2>Advanced Patterns</h2></div>
       <h3>HOC (Higher-Order Component)</h3>
 <pre><span class="k">function</span> <span class="f">withLogger</span>(Wrapped) {
   <span class="k">return</span> <span class="k">function</span>(props) {
@@ -562,9 +596,9 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
 &lt;/Suspense&gt;</pre>
     </section>
 
-    <!-- 24 -->
+    <!-- 25 -->
     <section id="microfrontend">
-      <div class="sec-head"><span class="num">24</span><h2>Microfrontends</h2></div>
+      <div class="sec-head"><span class="num">25</span><h2>Microfrontends</h2></div>
       <p><strong>Microfrontends</strong> extend the microservices idea to the frontend: a large app is split into <em>independent, separately deployable</em> pieces, each owned by a different team, then composed into one experience. The opposite is a single <span class="term">monolithic SPA</span>.</p>
       <figure class="diagram">
         <svg viewBox="0 0 560 230" role="img" aria-label="Module Federation: host loads remotes at runtime" xmlns="http://www.w3.org/2000/svg">
