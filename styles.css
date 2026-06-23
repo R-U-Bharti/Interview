@@ -72,6 +72,12 @@ pre .n{color:#fcd34d}      /* number/constant */
 .codetitle{font-family:var(--mono);font-size:11px;color:var(--ink-faint);
   text-transform:uppercase;letter-spacing:1px;margin:14px 0 -6px}
 
+.diagram{margin:16px 0;padding:14px;background:var(--code-bg);border:1px solid var(--line);
+  border-radius:10px}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram figcaption{margin-top:10px;color:var(--ink-soft);font-size:13px;line-height:1.5}
+.diagram figcaption b{color:var(--term)}
+
 .callout{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--accent-2);
   border-radius:8px;padding:11px 15px;margin:14px 0;font-size:14px;color:var(--ink-soft)}
 .callout b{color:var(--term)}
@@ -100,7 +106,8 @@ footer{border-top:1px solid var(--line);padding:24px 40px;color:var(--ink-faint)
 @media print{
   .topbar,.toc{display:none}body{background:#fff;color:#111;font-size:11px}
   .content{padding:0;max-width:100%}.layout{display:block}
-  .qa,.callout,pre,table{break-inside:avoid;border-color:#ccc}
+  .qa,.callout,pre,table,.diagram{break-inside:avoid;border-color:#ccc}
+  .diagram{background:#fff}.diagram figcaption{color:#333}
   pre{background:#f4f4f4;color:#111;font-size:9.5px}
   pre .c{color:#888}pre .k,pre .f,pre .n{color:#444}pre .s{color:#2a7}
   code{background:#eee;color:#a02}a{color:#111}

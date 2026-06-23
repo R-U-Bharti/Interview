@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Frontend Interview Notes</title>
+<title>SD Interview Notes</title>
 <link rel="stylesheet" href="styles.css">
 <style>
   .hero{max-width:900px;margin:0 auto;padding:56px 40px 24px}
@@ -27,19 +27,24 @@
 <body>
 
 <div class="topbar">
-  <div class="brand">FE <span>Notes</span></div>
+  <div class="brand">SD <span>Notes</span></div>
   <nav class="navlinks">
     <a href="index.html" class="active">Home</a>
     <a href="javascript.html">JavaScript</a>
     <a href="react.html">React</a>
     <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html">Problems</a>
   </nav>
 </div>
 
 <div class="hero">
-  <h1>Frontend Interview <span>Notes</span></h1>
+  <h1>Developer Interview <span>Notes</span></h1>
   <p>Detailed explanations with worked example code across the topics that come up most — core JavaScript mechanics, React, Next.js, HTML/CSS/TypeScript, and the classic coding problems.</p>
 </div>
 
@@ -65,21 +70,56 @@
     <div class="topics">SSR/CSR/SSG/ISR · App Router files · Server vs Client · Routing · Data fetching · Caching · Server Actions · Middleware · Hydration</div>
   </a>
 
+  <a class="card" href="node.html">
+    <div class="k">04 · Runtime</div>
+    <h2>Node.js</h2>
+    <p>The server-side runtime — event loop, modules, streams, and the HTTP/Express stack.</p>
+    <div class="topics">Architecture (V8 + libuv) · Event loop phases · nextTick vs setImmediate · CJS vs ESM · EventEmitter · Streams &amp; Buffers · fs · Express &amp; middleware · Cluster / Worker Threads</div>
+  </a>
+
+  <a class="card" href="auth.html">
+    <div class="k">05 · Security</div>
+    <h2>Authentication</h2>
+    <p>Proving identity and granting access — sessions, tokens, OAuth, and the flags that secure them.</p>
+    <div class="topics">AuthN vs AuthZ · MFA · Sessions vs JWT · Access/refresh tokens · OAuth 2.0 · OpenID Connect / SSO · Cookie flags · Password hashing · CSRF/XSS · RBAC/ABAC</div>
+  </a>
+
+  <a class="card" href="database.html">
+    <div class="k">06 · Data</div>
+    <h2>Databases</h2>
+    <p>Relational vs document stores, indexing, transactions, and Redis caching.</p>
+    <div class="topics">SQL vs NoSQL · Joins · ACID &amp; transactions · Normalization · MongoDB · Aggregation · Indexing · Redis · Caching strategies</div>
+  </a>
+
+  <a class="card" href="backend.html">
+    <div class="k">07 · System Design</div>
+    <h2>Backend</h2>
+    <p>The backend-dev FAQ — scaling, load balancing, caching, and distributed-system trade-offs.</p>
+    <div class="topics">Vertical vs horizontal scaling · Load balancers (types/algorithms) · Reverse proxy · Caching · CDN · Replication &amp; sharding · CAP theorem · Message queues · Rate limiting · REST · Monolith vs microservices</div>
+  </a>
+
+  <a class="card" href="docker.html">
+    <div class="k">08 · DevOps</div>
+    <h2>Docker</h2>
+    <p>Containers vs VMs, images, Dockerfiles, volumes, networking, and Compose.</p>
+    <div class="topics">Containers vs VMs · Images &amp; registry · Dockerfile · Layers &amp; caching · Multi-stage builds · Volumes · Networking · Docker Compose · Best practices</div>
+  </a>
+
   <a class="card" href="htmlcss.html">
-    <div class="k">04 · Fundamentals</div>
+    <div class="k">09 · Fundamentals</div>
     <h2>HTML / CSS / TS</h2>
     <p>Semantics, layout systems, responsive patterns, Tailwind, and TypeScript.</p>
     <div class="topics">Semantic HTML · a11y · Box model · Flexbox · Grid · Position · Pseudo-class/element · Responsive · Tailwind · TS generics &amp; utility types</div>
   </a>
 
   <a class="card wide" href="problems.html">
-    <div class="k">05 · Practice</div>
+    <div class="k">10 · Practice</div>
     <h2>Problems &amp; Interview Q&amp;A</h2>
     <p>The most-asked React and Next.js questions answered in depth, plus classic coding problems with full solutions — debounce, throttle, deep clone, flatten, memoize, currying, <code>Promise.all</code>, group by, the useState counter bug, and a useFetch hook.</p>
   </a>
 </div>
 
-<footer>Frontend Notes · open any page and press <code>/</code> to filter topics · use the Print / PDF button to export.</footer>
+<footer>SD Interview Notes · open any page and press <code>/</code> to filter topics · use the Print / PDF button to export.</footer>
 
 </body>
 </html>

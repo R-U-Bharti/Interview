@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Node.js — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SD <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="node.html" class="active">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#what">1 · What is Node.js</a>
+    <a href="#arch">2 · Architecture (V8 + libuv)</a>
+    <a href="#eventloop">3 · Event Loop Phases</a>
+    <a href="#nexttick">4 · nextTick vs setImmediate</a>
+    <a href="#nonblocking">5 · Blocking vs Non-blocking</a>
+    <a href="#modules">6 · Modules: CJS vs ESM</a>
+    <a href="#globals">7 · Globals & process</a>
+    <a href="#npm">8 · npm & package.json</a>
+    <a href="#core">9 · Core Modules</a>
+    <a href="#events">10 · EventEmitter</a>
+    <a href="#streams">11 · Streams & Buffers</a>
+    <a href="#fs">12 · File System (fs)</a>
+    <a href="#http">13 · HTTP Server</a>
+    <a href="#express">14 · Express & Middleware</a>
+    <a href="#mvc">15 · MVC Architecture</a>
+    <a href="#errors">16 · Error Handling</a>
+    <a href="#scale">17 · Cluster & Worker Threads</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>Node.js — Deep Dive</h1>
+      <p class="lead">The runtime model, the event loop, modules, streams, and the server-side APIs — each with worked example code.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="what">
+      <div class="sec-head"><span class="num">01</span><h2>What is Node.js</h2></div>
+      <p><strong>Node.js</strong> is a <span class="term">runtime</span> that lets JavaScript run outside the browser, on the server. It is built on Chrome's <strong>V8</strong> engine and uses an <strong>event-driven, non-blocking I/O</strong> model — making it lightweight and efficient for I/O-heavy, concurrent workloads (APIs, real-time apps, streaming).</p>
+      <table>
+        <tr><th>Trait</th><th>Detail</th></tr>
+        <tr><td>Single-threaded</td><td>One main thread runs your JS (an event loop), but I/O is offloaded to a thread pool.</td></tr>
+        <tr><td>Non-blocking</td><td>I/O calls return immediately; a callback fires when the work completes.</td></tr>
+        <tr><td>Event-driven</td><td>Work is dispatched through callbacks/events rather than blocking waits.</td></tr>
+        <tr><td>Best for</td><td>I/O-bound apps (REST/GraphQL APIs, chat, streaming). Weak for CPU-bound work.</td></tr>
+      </table>
+      <div class="callout">Interview line: "Node.js is a single-threaded, event-driven runtime built on V8. It uses libuv's event loop and a thread pool to handle thousands of concurrent I/O operations without blocking."</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="arch">
+      <div class="sec-head"><span class="num">02</span><h2>Architecture — V8 + libuv</h2></div>
+      <p>Node glues together two main C/C++ pieces and exposes them to JavaScript:</p>
+      <table>
+        <tr><th>Component</th><th>Role</th></tr>
+        <tr><td><b>V8</b></td><td>Google's engine — compiles &amp; executes JavaScript (also powers Chrome).</td></tr>
+        <tr><td><b>libuv</b></td><td>C library that provides the <b>event loop</b> + a <b>thread pool</b> (default 4 threads) for async I/O, file system, DNS.</td></tr>
+        <tr><td><b>Node APIs / bindings</b></td><td>C++ bindings + JS core modules (<code>fs</code>, <code>http</code>, <code>crypto</code>…) that connect your JS to libuv/OS.</td></tr>
+      </table>
+      <div class="callout warn">The "single thread" is the one running <em>your JavaScript</em>. Heavy I/O (file reads, crypto, DNS) is handled by libuv's thread pool in the background — that's how Node stays non-blocking.</div>
+    </section>
+
+    <!-- 3 -->
+    <section id="eventloop">
+      <div class="sec-head"><span class="num">03</span><h2>The Event Loop Phases</h2></div>
+      <p>libuv's event loop processes callbacks in a fixed sequence of <strong>phases</strong>, looping forever while there is work. Each phase has its own callback queue.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 540 360" role="img" aria-label="Node.js event loop phases" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="na" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/>
+            </marker>
+          </defs>
+          <g font-family="monospace" text-anchor="middle">
+            <!-- phase boxes around a loop -->
+            <rect x="180" y="20" width="180" height="44" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="270" y="40" fill="#7dd3fc" font-size="12.5" font-weight="700">timers</text>
+            <text x="270" y="56" fill="#6b7686" font-size="9.5">setTimeout / setInterval</text>
+
+            <rect x="370" y="90" width="150" height="44" rx="8" fill="#1c222b" stroke="#c4b5fd" stroke-width="1.5"/>
+            <text x="445" y="110" fill="#c4b5fd" font-size="12" font-weight="700">pending callbacks</text>
+            <text x="445" y="126" fill="#6b7686" font-size="9.5">deferred I/O cbs</text>
+
+            <rect x="370" y="160" width="150" height="44" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="445" y="180" fill="#86efac" font-size="12.5" font-weight="700">poll</text>
+            <text x="445" y="196" fill="#6b7686" font-size="9.5">retrieve I/O events</text>
+
+            <rect x="195" y="230" width="150" height="44" rx="8" fill="#1c222b" stroke="#fcd34d" stroke-width="1.5"/>
+            <text x="270" y="250" fill="#fcd34d" font-size="12.5" font-weight="700">check</text>
+            <text x="270" y="266" fill="#6b7686" font-size="9.5">setImmediate</text>
+
+            <rect x="20" y="160" width="150" height="44" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="95" y="180" fill="#7dd3fc" font-size="11.5" font-weight="700">close callbacks</text>
+            <text x="95" y="196" fill="#6b7686" font-size="9.5">socket.on('close')</text>
+
+            <!-- center -->
+            <circle cx="270" cy="150" r="40" fill="#161a21" stroke="#7dd3fc" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <text x="270" y="148" fill="#7dd3fc" font-size="11" font-weight="700">event</text>
+            <text x="270" y="162" fill="#7dd3fc" font-size="11" font-weight="700">loop</text>
+
+            <!-- arrows clockwise -->
+            <path d="M360 50 C420 60 440 75 445 88" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#na)"/>
+            <path d="M445 134 V158" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#na)"/>
+            <path d="M420 204 C400 220 360 228 347 232" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#na)"/>
+            <path d="M195 252 C120 250 95 225 95 206" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#na)"/>
+            <path d="M95 158 C95 90 130 65 178 52" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#na)"/>
+          </g>
+        </svg>
+        <figcaption>Each loop iteration ("tick") runs the phases in order. Between <b>every</b> phase, Node drains the <b>microtask queues</b> — <code>process.nextTick</code> first, then Promise callbacks.</figcaption>
+      </figure>
+
+      <table>
+        <tr><th>Phase</th><th>Handles</th></tr>
+        <tr><td><b>timers</b></td><td><code>setTimeout</code>, <code>setInterval</code> callbacks whose time elapsed.</td></tr>
+        <tr><td><b>pending callbacks</b></td><td>Some system-level I/O callbacks deferred from the previous loop.</td></tr>
+        <tr><td><b>poll</b></td><td>Retrieve new I/O events; execute I/O callbacks (the bulk of work).</td></tr>
+        <tr><td><b>check</b></td><td><code>setImmediate</code> callbacks.</td></tr>
+        <tr><td><b>close callbacks</b></td><td>e.g. <code>socket.on('close', …)</code>.</td></tr>
+      </table>
+    </section>
+
+    <!-- 4 -->
+    <section id="nexttick">
+      <div class="sec-head"><span class="num">04</span><h2>process.nextTick vs setImmediate</h2></div>
+      <p>Both schedule a callback, but they fire at different times relative to the loop.</p>
+      <table>
+        <tr><th></th><th><code>process.nextTick</code></th><th><code>setImmediate</code></th></tr>
+        <tr><td>Runs</td><td>Right after the current operation, <b>before</b> the loop continues</td><td>In the <b>check</b> phase of the next iteration</td></tr>
+        <tr><td>Priority</td><td>Highest — drained before Promises &amp; before any phase</td><td>Lower — a normal loop phase</td></tr>
+        <tr><td>Risk</td><td>Recursive calls can starve the loop (I/O never runs)</td><td>Safe</td></tr>
+      </table>
+<pre><span class="f">console</span>.<span class="f">log</span>(<span class="s">'1: sync'</span>);
+
+<span class="f">setTimeout</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'4: timeout'</span>), <span class="n">0</span>);
+<span class="f">setImmediate</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'5: immediate'</span>));
+
+<span class="f">Promise</span>.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'3: promise'</span>));
+<span class="f">process</span>.<span class="f">nextTick</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'2: nextTick'</span>));
+
+<span class="c">// 1: sync → 2: nextTick → 3: promise → 4/5 (timer/immediate)</span>
+<span class="c">// nextTick beats Promises; both beat the timer & check phases</span></pre>
+      <div class="callout">Order of microtasks each tick: <b>nextTick queue → Promise (then) queue</b>, then the loop moves to its next phase.</div>
+    </section>
+
+    <!-- 5 -->
+    <section id="nonblocking">
+      <div class="sec-head"><span class="num">05</span><h2>Blocking vs Non-blocking</h2></div>
+      <p><strong>Blocking</strong> code stops the single thread until it finishes — every other request waits. <strong>Non-blocking</strong> code offloads the work and continues, handling the result later via a callback/promise.</p>
+<pre><span class="k">const</span> fs = <span class="f">require</span>(<span class="s">'fs'</span>);
+
+<span class="c">// ❌ Blocking — freezes the whole server until the file is read</span>
+<span class="k">const</span> data = fs.<span class="f">readFileSync</span>(<span class="s">'big.txt'</span>, <span class="s">'utf8'</span>);
+<span class="f">console</span>.<span class="f">log</span>(data);
+
+<span class="c">// ✅ Non-blocking — registers a callback, thread stays free</span>
+fs.<span class="f">readFile</span>(<span class="s">'big.txt'</span>, <span class="s">'utf8'</span>, (err, data) =&gt; {
+  <span class="k">if</span> (err) <span class="k">throw</span> err;
+  <span class="f">console</span>.<span class="f">log</span>(data);
+});
+
+<span class="c">// ✅ Modern: promise-based with async/await</span>
+<span class="k">const</span> fsp = <span class="f">require</span>(<span class="s">'fs/promises'</span>);
+<span class="k">const</span> text = <span class="k">await</span> fsp.<span class="f">readFile</span>(<span class="s">'big.txt'</span>, <span class="s">'utf8'</span>);</pre>
+      <div class="callout warn">Avoid <code>*Sync</code> methods and heavy CPU loops in a server request path — they block the event loop and tank throughput for <em>all</em> users.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="modules">
+      <div class="sec-head"><span class="num">06</span><h2>Modules: CommonJS vs ES Modules</h2></div>
+      <table>
+        <tr><th></th><th>CommonJS (CJS)</th><th>ES Modules (ESM)</th></tr>
+        <tr><td>Syntax</td><td><code>require</code> / <code>module.exports</code></td><td><code>import</code> / <code>export</code></td></tr>
+        <tr><td>Loading</td><td>Synchronous</td><td>Asynchronous, static</td></tr>
+        <tr><td>Enabled by</td><td>Default (<code>.cjs</code>)</td><td><code>"type":"module"</code> or <code>.mjs</code></td></tr>
+        <tr><td>Top-level await</td><td>❌</td><td>✅</td></tr>
+        <tr><td><code>__dirname</code></td><td>✅ available</td><td>❌ use <code>import.meta.url</code></td></tr>
+      </table>
+      <p class="codetitle">CommonJS</p>
+<pre><span class="c">// math.js</span>
+<span class="k">function</span> <span class="f">add</span>(a, b) { <span class="k">return</span> a + b; }
+module.exports = { add };
+
+<span class="c">// app.js</span>
+<span class="k">const</span> { add } = <span class="f">require</span>(<span class="s">'./math'</span>);</pre>
+      <p class="codetitle">ES Modules</p>
+<pre><span class="c">// math.mjs</span>
+<span class="k">export</span> <span class="k">const</span> add = (a, b) =&gt; a + b;
+<span class="k">export</span> <span class="k">default</span> add;
+
+<span class="c">// app.mjs</span>
+<span class="k">import</span> add, { add <span class="k">as</span> sum } <span class="k">from</span> <span class="s">'./math.mjs'</span>;</pre>
+    </section>
+
+    <!-- 7 -->
+    <section id="globals">
+      <div class="sec-head"><span class="num">07</span><h2>Globals & the process object</h2></div>
+      <p>Node provides globals available without <code>require</code>. The most important is <code>process</code> — info about and control over the running process.</p>
+<pre><span class="f">process</span>.argv;           <span class="c">// CLI args array</span>
+<span class="f">process</span>.env.NODE_ENV;   <span class="c">// environment variables</span>
+<span class="f">process</span>.cwd();          <span class="c">// current working directory</span>
+<span class="f">process</span>.pid;            <span class="c">// process id</span>
+<span class="f">process</span>.exit(<span class="n">1</span>);         <span class="c">// terminate with exit code</span>
+<span class="f">process</span>.<span class="f">on</span>(<span class="s">'uncaughtException'</span>, (err) =&gt; { <span class="c">/* last resort */</span> });
+
+__dirname;   <span class="c">// absolute path of the current module's folder (CJS)</span>
+__filename;  <span class="c">// absolute path of the current file (CJS)</span></pre>
+      <div class="callout good">Best practice: read config from <code>process.env</code> (use a <code>.env</code> file with <code>dotenv</code>), and never hardcode secrets.</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="npm">
+      <div class="sec-head"><span class="num">08</span><h2>npm & package.json</h2></div>
+      <p><strong>npm</strong> is Node's package manager. <code>package.json</code> is the project manifest — metadata, scripts, and dependencies.</p>
+<pre>{
+  <span class="s">"name"</span>: <span class="s">"my-app"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.0.0"</span>,
+  <span class="s">"type"</span>: <span class="s">"module"</span>,
+  <span class="s">"scripts"</span>: {
+    <span class="s">"start"</span>: <span class="s">"node server.js"</span>,
+    <span class="s">"dev"</span>: <span class="s">"nodemon server.js"</span>
+  },
+  <span class="s">"dependencies"</span>: { <span class="s">"express"</span>: <span class="s">"^4.19.0"</span> },
+  <span class="s">"devDependencies"</span>: { <span class="s">"nodemon"</span>: <span class="s">"^3.0.0"</span> }
+}</pre>
+      <table>
+        <tr><th>Command</th><th>Does</th></tr>
+        <tr><td><code>npm install</code></td><td>Install all deps from package.json</td></tr>
+        <tr><td><code>npm i express</code></td><td>Add a runtime dependency</td></tr>
+        <tr><td><code>npm i -D nodemon</code></td><td>Add a dev-only dependency</td></tr>
+        <tr><td><code>npm run dev</code></td><td>Run a script</td></tr>
+      </table>
+      <div class="callout"><b>^1.2.3</b> allows minor+patch updates (<code>1.x.x</code>); <b>~1.2.3</b> allows patch only (<code>1.2.x</code>). <code>package-lock.json</code> pins exact resolved versions for reproducible installs.</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="core">
+      <div class="sec-head"><span class="num">09</span><h2>Core Modules</h2></div>
+      <p>Built-in modules ship with Node — no install needed.</p>
+      <table>
+        <tr><th>Module</th><th>Use</th></tr>
+        <tr><td><code>fs</code></td><td>File system read/write</td></tr>
+        <tr><td><code>path</code></td><td>Cross-platform path joining/parsing</td></tr>
+        <tr><td><code>http</code> / <code>https</code></td><td>Create servers &amp; make requests</td></tr>
+        <tr><td><code>os</code></td><td>OS info (CPUs, memory, platform)</td></tr>
+        <tr><td><code>events</code></td><td><code>EventEmitter</code> class</td></tr>
+        <tr><td><code>crypto</code></td><td>Hashing, encryption, random bytes</td></tr>
+        <tr><td><code>url</code> / <code>querystring</code></td><td>Parse URLs and query strings</td></tr>
+        <tr><td><code>stream</code></td><td>Streaming data interfaces</td></tr>
+      </table>
+<pre><span class="k">const</span> path = <span class="f">require</span>(<span class="s">'path'</span>);
+path.<span class="f">join</span>(__dirname, <span class="s">'data'</span>, <span class="s">'file.txt'</span>); <span class="c">// safe, OS-correct separators</span>
+path.<span class="f">extname</span>(<span class="s">'app.js'</span>);                   <span class="c">// '.js'</span>
+
+<span class="k">const</span> os = <span class="f">require</span>(<span class="s">'os'</span>);
+os.<span class="f">cpus</span>().length;   <span class="c">// number of logical cores</span>
+os.<span class="f">platform</span>();      <span class="c">// 'win32' | 'linux' | 'darwin'</span></pre>
+    </section>
+
+    <!-- 10 -->
+    <section id="events">
+      <div class="sec-head"><span class="num">10</span><h2>EventEmitter</h2></div>
+      <p>Node's event system. Many core objects (servers, streams) are emitters. You <code>.on()</code> to subscribe and <code>.emit()</code> to fire.</p>
+<pre><span class="k">const</span> EventEmitter = <span class="f">require</span>(<span class="s">'events'</span>);
+<span class="k">const</span> emitter = <span class="k">new</span> <span class="f">EventEmitter</span>();
+
+<span class="c">// subscribe</span>
+emitter.<span class="f">on</span>(<span class="s">'order'</span>, (item) =&gt; {
+  <span class="f">console</span>.<span class="f">log</span>(<span class="s">`Processing </span>${item}<span class="s">`</span>);
+});
+
+emitter.<span class="f">once</span>(<span class="s">'order'</span>, () =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'fires only once'</span>));
+
+<span class="c">// fire</span>
+emitter.<span class="f">emit</span>(<span class="s">'order'</span>, <span class="s">'Pizza'</span>);  <span class="c">// → "Processing Pizza" + once handler</span>
+emitter.<span class="f">emit</span>(<span class="s">'order'</span>, <span class="s">'Burger'</span>); <span class="c">// → "Processing Burger" only</span></pre>
+      <div class="callout">This pub/sub pattern underpins streams, HTTP servers, and sockets — they all emit events like <code>'data'</code>, <code>'end'</code>, <code>'error'</code>, <code>'request'</code>.</div>
+    </section>
+
+    <!-- 11 -->
+    <section id="streams">
+      <div class="sec-head"><span class="num">11</span><h2>Streams & Buffers</h2></div>
+      <p>A <strong>Buffer</strong> is a fixed chunk of raw binary memory. A <strong>Stream</strong> processes data <em>piece by piece</em> instead of loading it all into memory — essential for large files and network data.</p>
+      <table>
+        <tr><th>Stream type</th><th>Example</th></tr>
+        <tr><td>Readable</td><td><code>fs.createReadStream</code>, HTTP request</td></tr>
+        <tr><td>Writable</td><td><code>fs.createWriteStream</code>, HTTP response</td></tr>
+        <tr><td>Duplex</td><td>TCP socket (read + write)</td></tr>
+        <tr><td>Transform</td><td>zlib gzip, crypto cipher (modify while passing)</td></tr>
+      </table>
+<pre><span class="k">const</span> fs = <span class="f">require</span>(<span class="s">'fs'</span>);
+
+<span class="c">// Copy a huge file with constant memory using pipe()</span>
+<span class="k">const</span> read  = fs.<span class="f">createReadStream</span>(<span class="s">'big.mp4'</span>);
+<span class="k">const</span> write = fs.<span class="f">createWriteStream</span>(<span class="s">'copy.mp4'</span>);
+read.<span class="f">pipe</span>(write);  <span class="c">// handles backpressure automatically</span>
+
+read.<span class="f">on</span>(<span class="s">'data'</span>, (chunk) =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">`Got </span>${chunk.length}<span class="s"> bytes`</span>));
+read.<span class="f">on</span>(<span class="s">'end'</span>, () =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'done'</span>));</pre>
+      <div class="callout good">Use streams to serve/transform large payloads — you never hold the whole file in RAM, and the client starts receiving data immediately.</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="fs">
+      <div class="sec-head"><span class="num">12</span><h2>File System (fs)</h2></div>
+<pre><span class="k">const</span> fs = <span class="f">require</span>(<span class="s">'fs/promises'</span>);
+
+<span class="c">// read / write / append</span>
+<span class="k">const</span> data = <span class="k">await</span> fs.<span class="f">readFile</span>(<span class="s">'notes.txt'</span>, <span class="s">'utf8'</span>);
+<span class="k">await</span> fs.<span class="f">writeFile</span>(<span class="s">'out.txt'</span>, <span class="s">'hello'</span>);   <span class="c">// overwrites</span>
+<span class="k">await</span> fs.<span class="f">appendFile</span>(<span class="s">'log.txt'</span>, <span class="s">'line\n'</span>);
+
+<span class="c">// directories & metadata</span>
+<span class="k">await</span> fs.<span class="f">mkdir</span>(<span class="s">'uploads'</span>, { recursive: <span class="k">true</span> });
+<span class="k">const</span> files = <span class="k">await</span> fs.<span class="f">readdir</span>(<span class="s">'.'</span>);
+<span class="k">const</span> stat = <span class="k">await</span> fs.<span class="f">stat</span>(<span class="s">'out.txt'</span>);
+<span class="f">console</span>.<span class="f">log</span>(stat.size, stat.isFile());</pre>
+    </section>
+
+    <!-- 13 -->
+    <section id="http">
+      <div class="sec-head"><span class="num">13</span><h2>HTTP Server (no framework)</h2></div>
+      <p>The built-in <code>http</code> module can create a server directly — Express is just a convenience layer over this.</p>
+<pre><span class="k">const</span> http = <span class="f">require</span>(<span class="s">'http'</span>);
+
+<span class="k">const</span> server = http.<span class="f">createServer</span>((req, res) =&gt; {
+  <span class="k">if</span> (req.url === <span class="s">'/'</span> &amp;&amp; req.method === <span class="s">'GET'</span>) {
+    res.<span class="f">writeHead</span>(<span class="n">200</span>, { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> });
+    res.<span class="f">end</span>(<span class="f">JSON</span>.<span class="f">stringify</span>({ message: <span class="s">'Hello'</span> }));
+  } <span class="k">else</span> {
+    res.<span class="f">writeHead</span>(<span class="n">404</span>);
+    res.<span class="f">end</span>(<span class="s">'Not found'</span>);
+  }
+});
+
+server.<span class="f">listen</span>(<span class="n">3000</span>, () =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'http://localhost:3000'</span>));</pre>
+    </section>
+
+    <!-- 14 -->
+    <section id="express">
+      <div class="sec-head"><span class="num">14</span><h2>Express & Middleware</h2></div>
+      <p><strong>Express</strong> is the most popular Node web framework. <strong>Middleware</strong> are functions with <code>(req, res, next)</code> that run in order on every matching request — for parsing, auth, logging, etc. Calling <code>next()</code> passes control to the next one.</p>
+<pre><span class="k">const</span> express = <span class="f">require</span>(<span class="s">'express'</span>);
+<span class="k">const</span> app = <span class="f">express</span>();
+
+app.<span class="f">use</span>(express.<span class="f">json</span>());                    <span class="c">// built-in: parse JSON body</span>
+
+<span class="c">// custom middleware (logger)</span>
+app.<span class="f">use</span>((req, res, next) =&gt; {
+  <span class="f">console</span>.<span class="f">log</span>(<span class="s">`</span>${req.method}<span class="s"> </span>${req.url}<span class="s">`</span>);
+  <span class="f">next</span>();                              <span class="c">// pass to next handler</span>
+});
+
+app.<span class="f">get</span>(<span class="s">'/users/:id'</span>, (req, res) =&gt; {
+  res.<span class="f">json</span>({ id: req.params.id });
+});
+
+app.<span class="f">post</span>(<span class="s">'/users'</span>, (req, res) =&gt; {
+  res.<span class="f">status</span>(<span class="n">201</span>).<span class="f">json</span>(req.body);
+});
+
+app.<span class="f">listen</span>(<span class="n">3000</span>);</pre>
+      <div class="callout">Middleware order matters — it runs top to bottom. Body parsers and auth go before routes; error handlers (4 args: <code>err, req, res, next</code>) go last.</div>
+    </section>
+
+    <!-- 15 -->
+    <section id="mvc">
+      <div class="sec-head"><span class="num">15</span><h2>MVC Architecture</h2></div>
+      <p><strong>MVC (Model–View–Controller)</strong> is a pattern that separates an app into three layers, keeping concerns decoupled and the codebase maintainable.</p>
+      <table>
+        <tr><th>Layer</th><th>Responsibility</th></tr>
+        <tr><td><b>Model</b></td><td>Data &amp; business logic — talks to the database (e.g. a Mongoose/SQL schema).</td></tr>
+        <tr><td><b>View</b></td><td>Presentation — what the client sees (HTML template, or JSON in an API).</td></tr>
+        <tr><td><b>Controller</b></td><td>The glue — receives the request, calls the model, returns the response/view.</td></tr>
+      </table>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 150" role="img" aria-label="MVC request flow" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="mv" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <rect x="20" y="55" width="80" height="40" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/><text x="60" y="79" fill="#7dd3fc" font-weight="700">Route</text>
+            <rect x="150" y="55" width="100" height="40" rx="8" fill="#1c222b" stroke="#fcd34d" stroke-width="1.5"/><text x="200" y="79" fill="#fcd34d" font-weight="700">Controller</text>
+            <rect x="300" y="55" width="90" height="40" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/><text x="345" y="79" fill="#86efac" font-weight="700">Model</text>
+            <rect x="440" y="55" width="100" height="40" rx="8" fill="#0b0e13" stroke="#262d38"/><text x="490" y="79" fill="#a8b3c2">Database</text>
+            <path d="M100 75 H148" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#mv)"/>
+            <path d="M250 75 H298" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#mv)"/>
+            <path d="M390 75 H438" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#mv)"/>
+            <text x="200" y="120" fill="#6b7686" font-size="10">controller returns the View (JSON / HTML) to the client</text>
+          </g>
+        </svg>
+        <figcaption>Request → Route → Controller → Model → DB, then a View/response flows back.</figcaption>
+      </figure>
+      <p>A typical Express MVC folder layout:</p>
+<pre>src/
+├─ models/      <span class="c">// User.js — schema + DB queries</span>
+├─ views/       <span class="c">// templates (or omitted for pure JSON APIs)</span>
+├─ controllers/ <span class="c">// userController.js — request handlers</span>
+├─ routes/      <span class="c">// userRoutes.js — URL → controller mapping</span>
+└─ app.js       <span class="c">// wires it all together</span></pre>
+<pre><span class="c">// models/User.js</span>
+<span class="k">const</span> User = mongoose.<span class="f">model</span>(<span class="s">'User'</span>, userSchema);
+
+<span class="c">// controllers/userController.js</span>
+<span class="k">exports</span>.getUser = <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> user = <span class="k">await</span> User.<span class="f">findById</span>(req.params.id); <span class="c">// Model</span>
+  res.<span class="f">json</span>(user);                                  <span class="c">// View (JSON)</span>
+};
+
+<span class="c">// routes/userRoutes.js</span>
+router.<span class="f">get</span>(<span class="s">'/users/:id'</span>, userController.getUser);   <span class="c">// route → controller</span>
+
+<span class="c">// app.js</span>
+app.<span class="f">use</span>(<span class="s">'/api'</span>, userRoutes);</pre>
+      <div class="callout">Interview line: "MVC separates data (Model), presentation (View), and request handling (Controller). The route maps a URL to a controller, the controller orchestrates the model, and a view/response is returned — so each layer changes independently."</div>
+    </section>
+
+    <!-- 16 -->
+    <section id="errors">
+      <div class="sec-head"><span class="num">16</span><h2>Error Handling</h2></div>
+      <p>Errors must be handled per async style. An unhandled rejection or thrown error in a callback can crash the process.</p>
+<pre><span class="c">// async/await → try/catch</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">load</span>() {
+  <span class="k">try</span> {
+    <span class="k">const</span> data = <span class="k">await</span> fs.<span class="f">readFile</span>(<span class="s">'x.txt'</span>);
+  } <span class="k">catch</span> (err) {
+    <span class="f">console</span>.<span class="f">error</span>(<span class="s">'Read failed:'</span>, err.message);
+  }
+}
+
+<span class="c">// Express centralized error handler (4 args) — must be last</span>
+app.<span class="f">use</span>((err, req, res, next) =&gt; {
+  res.<span class="f">status</span>(err.status || <span class="n">500</span>).<span class="f">json</span>({ error: err.message });
+});
+
+<span class="c">// Process-level safety nets (log & exit, don't keep running)</span>
+<span class="f">process</span>.<span class="f">on</span>(<span class="s">'unhandledRejection'</span>, (reason) =&gt; { <span class="f">console</span>.<span class="f">error</span>(reason); });</pre>
+      <div class="callout warn">In callbacks, always check the first <code>err</code> argument (the "error-first callback" convention) before using the data.</div>
+    </section>
+
+    <!-- 17 -->
+    <section id="scale">
+      <div class="sec-head"><span class="num">17</span><h2>Cluster & Worker Threads</h2></div>
+      <p>Node is single-threaded, so to use multiple CPU cores you scale out.</p>
+      <table>
+        <tr><th></th><th><code>cluster</code></th><th><code>worker_threads</code></th></tr>
+        <tr><td>Model</td><td>Forks multiple <b>processes</b> sharing a port</td><td>Real <b>threads</b> in one process</td></tr>
+        <tr><td>Memory</td><td>Separate per process</td><td>Can share memory (<code>SharedArrayBuffer</code>)</td></tr>
+        <tr><td>Best for</td><td>Scaling an HTTP server across cores</td><td>CPU-heavy tasks (parsing, image/crypto)</td></tr>
+      </table>
+<pre><span class="k">const</span> cluster = <span class="f">require</span>(<span class="s">'cluster'</span>);
+<span class="k">const</span> os = <span class="f">require</span>(<span class="s">'os'</span>);
+
+<span class="k">if</span> (cluster.isPrimary) {
+  <span class="c">// fork one worker per CPU core</span>
+  os.<span class="f">cpus</span>().<span class="f">forEach</span>(() =&gt; cluster.<span class="f">fork</span>());
+} <span class="k">else</span> {
+  <span class="f">require</span>(<span class="s">'http'</span>).<span class="f">createServer</span>((req, res) =&gt; res.<span class="f">end</span>(<span class="s">'hi'</span>))
+    .<span class="f">listen</span>(<span class="n">3000</span>);  <span class="c">// each worker shares the port</span>
+}</pre>
+      <div class="callout">Interview line: "For CPU-bound work, offload to worker threads so the main event loop stays responsive. For scaling I/O throughput across cores, use the cluster module (or run multiple instances behind a load balancer / PM2)."</div>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>Node.js deep dive · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

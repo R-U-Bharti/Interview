@@ -9,12 +9,17 @@
 <body>
 
 <div class="topbar">
-  <div class="brand">FE <span>Notes</span></div>
+  <div class="brand">SD <span>Notes</span></div>
   <nav class="navlinks">
     <a href="index.html">Home</a>
     <a href="javascript.html">JavaScript</a>
     <a href="react.html">React</a>
     <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html" class="active">Problems</a>
   </nav>
@@ -26,6 +31,7 @@
   <nav class="toc">
     <a href="#react-q">React Questions</a>
     <a href="#next-q">Next.js Questions</a>
+    <a href="#backend-q">Backend & DB Questions</a>
     <a href="#code-q">Coding Problems</a>
     <a href="#c-debounce">· Debounce</a>
     <a href="#c-throttle">· Throttle</a>
@@ -181,14 +187,69 @@
       </div>
     </section>
 
+    <!-- ===== BACKEND QUESTIONS ===== -->
+    <section id="backend-q">
+      <div class="sec-head"><span class="num">03</span><h2>Frequently Asked — Backend &amp; Databases</h2></div>
+
+      <div class="qa">
+        <div class="q">What is database indexing and how does it work?</div>
+        <div class="a"><p>An index is a separate data structure (usually a <strong>B-tree</strong>) that maps column values to row locations, so the database can find rows without scanning the whole table — turning an <code>O(n)</code> full scan into an <code>O(log n)</code> lookup. The trade-off: each index <strong>speeds reads but slows writes</strong> (every insert/update must maintain it) and uses extra disk, so you index the columns you actually filter, join, or sort on. Verify usage with <code>EXPLAIN</code> / <code>.explain()</code>.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">SQL vs NoSQL — when would you choose each?</div>
+        <div class="a"><p><strong>SQL</strong> (PostgreSQL/MySQL) for structured, relational data needing strong consistency, transactions, and complex queries/joins. <strong>NoSQL</strong> (MongoDB, Cassandra) for flexible/evolving schemas, nested documents, high write throughput, and horizontal scale. Real systems are often <em>polyglot</em> — e.g. Postgres as source of truth + Redis for caching.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is a load balancer and what algorithms does it use?</div>
+        <div class="a"><p>A load balancer distributes incoming traffic across multiple servers to improve throughput, availability, and fault tolerance (with health checks removing dead servers). Common algorithms: <strong>Round Robin</strong> (cyclic, equal servers), <strong>Weighted Round Robin</strong> (by capacity), <strong>Least Connections</strong> (fewest active — good for uneven load), <strong>Least Response Time</strong>, and <strong>IP Hash</strong> (stickiness). It can operate at <strong>L4</strong> (TCP/IP, fast) or <strong>L7</strong> (HTTP, content-based routing).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Horizontal vs vertical scaling?</div>
+        <div class="a"><p><strong>Vertical</strong> (scale up) = a bigger machine — simple but capped by hardware and a single point of failure. <strong>Horizontal</strong> (scale out) = more machines — near-unlimited and fault-tolerant, but needs a load balancer and <strong>stateless</strong> servers (store session/state in a shared store like Redis so any server can handle any request).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How does caching work? What is cache-aside?</div>
+        <div class="a"><p>Caching keeps hot data in a fast layer (e.g. Redis) to cut latency and DB load. <strong>Cache-aside</strong> (lazy loading) is most common: check the cache first; on a miss, read the DB and populate the cache with a <strong>TTL</strong>. Alternatives: <strong>write-through</strong> (write cache + DB together) and <strong>write-back</strong> (write cache now, DB later). Always set a TTL and have an invalidation plan — and watch for <em>cache stampede</em> when a hot key expires.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What does ACID mean?</div>
+        <div class="a"><p><strong>Atomicity</strong> (all-or-nothing), <strong>Consistency</strong> (constraints always hold), <strong>Isolation</strong> (concurrent transactions don't interfere), <strong>Durability</strong> (committed data survives crashes). These guarantee reliable transactions. Many NoSQL stores instead favor <strong>BASE</strong> (eventual consistency) for availability and scale.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Replication vs sharding?</div>
+        <div class="a"><p><strong>Replication</strong> copies data to multiple nodes (primary handles writes, replicas serve reads) — improving read scaling and redundancy, at the cost of replication lag. <strong>Sharding</strong> partitions data across nodes by a key (userId, region, hash) — improving write scaling and handling huge datasets, but cross-shard queries get complex. They're often combined.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Explain the CAP theorem.</div>
+        <div class="a"><p>In a distributed system you can guarantee only two of <strong>C</strong>onsistency, <strong>A</strong>vailability, and <strong>P</strong>artition tolerance at once. Since network partitions are unavoidable, you effectively choose <strong>CP</strong> (reject requests to stay consistent — e.g. MongoDB, RDBMS) or <strong>AP</strong> (stay available, accept eventual consistency — e.g. Cassandra, DynamoDB).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What's the difference between 401 and 403?</div>
+        <div class="a"><p><strong>401 Unauthorized</strong> = not authenticated (we don't know who you are — log in). <strong>403 Forbidden</strong> = authenticated but not allowed (we know who you are, but you lack permission). 401 is about identity; 403 is about authorization.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Session vs JWT authentication?</div>
+        <div class="a"><p><strong>Sessions</strong> are stateful — the server stores the session and the client holds a session-ID cookie; easy to revoke but needs a shared store to scale. <strong>JWTs</strong> are stateless and self-contained (signed claims) — any server can verify them without a lookup, great for APIs/microservices, but hard to revoke before expiry (use short-lived access tokens + refresh tokens). See the <a href="auth.html">Auth</a> page.</p></div>
+      </div>
+    </section>
+
     <!-- ===== CODING PROBLEMS ===== -->
     <section id="code-q">
-      <div class="sec-head"><span class="num">03</span><h2>Classic Coding Problems</h2></div>
+      <div class="sec-head"><span class="num">04</span><h2>Classic Coding Problems</h2></div>
       <p class="lead">The implementation questions that come up again and again in frontend interviews.</p>
     </section>
 
     <section id="c-debounce">
-      <div class="sec-head"><span class="num">04</span><h2>Implement Debounce</h2></div>
+      <div class="sec-head"><span class="num">05</span><h2>Implement Debounce</h2></div>
       <p>Delay running a function until the user has stopped triggering it for <code>delay</code> ms. Used for search-as-you-type and resize handlers.</p>
 <pre><span class="k">function</span> <span class="f">debounce</span>(fn, delay) {
   <span class="k">let</span> timer;
@@ -204,7 +265,7 @@ input.<span class="f">addEventListener</span>(<span class="s">'input'</span>, (e
     </section>
 
     <section id="c-throttle">
-      <div class="sec-head"><span class="num">05</span><h2>Implement Throttle</h2></div>
+      <div class="sec-head"><span class="num">06</span><h2>Implement Throttle</h2></div>
       <p>Run a function at most once every <code>limit</code> ms during continuous activity. Used for scroll and mousemove.</p>
 <pre><span class="k">function</span> <span class="f">throttle</span>(fn, limit) {
   <span class="k">let</span> waiting = <span class="k">false</span>;
@@ -223,7 +284,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-deepclone">
-      <div class="sec-head"><span class="num">06</span><h2>Deep Clone an Object</h2></div>
+      <div class="sec-head"><span class="num">07</span><h2>Deep Clone an Object</h2></div>
       <p>Create a fully independent copy where nested objects aren't shared by reference.</p>
 <pre><span class="c">// Modern built-in (best for most cases)</span>
 <span class="k">const</span> copy = <span class="f">structuredClone</span>(obj); <span class="c">// handles Date, Map, Set, nested</span>
@@ -239,7 +300,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-flatten">
-      <div class="sec-head"><span class="num">07</span><h2>Flatten a Nested Array</h2></div>
+      <div class="sec-head"><span class="num">08</span><h2>Flatten a Nested Array</h2></div>
 <pre><span class="c">// Built-in</span>
 [<span class="n">1</span>, [<span class="n">2</span>, [<span class="n">3</span>, [<span class="n">4</span>]]]].<span class="f">flat</span>(Infinity); <span class="c">// [1, 2, 3, 4]</span>
 
@@ -254,7 +315,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-memoize">
-      <div class="sec-head"><span class="num">08</span><h2>Implement Memoize</h2></div>
+      <div class="sec-head"><span class="num">09</span><h2>Implement Memoize</h2></div>
       <p>Cache a pure function's results so repeated calls with the same arguments are instant.</p>
 <pre><span class="k">function</span> <span class="f">memoize</span>(fn) {
   <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
@@ -273,7 +334,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-curry">
-      <div class="sec-head"><span class="num">09</span><h2>Currying</h2></div>
+      <div class="sec-head"><span class="num">10</span><h2>Currying</h2></div>
       <p>Transform <code>f(a, b, c)</code> into <code>f(a)(b)(c)</code> — calling one argument at a time.</p>
 <pre><span class="k">function</span> <span class="f">curry</span>(fn) {
   <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
@@ -289,7 +350,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-promiseall">
-      <div class="sec-head"><span class="num">10</span><h2>Implement Promise.all</h2></div>
+      <div class="sec-head"><span class="num">11</span><h2>Implement Promise.all</h2></div>
       <p>Resolve when all promises resolve; reject as soon as any one rejects.</p>
 <pre><span class="k">function</span> <span class="f">promiseAll</span>(promises) {
   <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
@@ -310,7 +371,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-dedupe">
-      <div class="sec-head"><span class="num">11</span><h2>Remove Duplicates</h2></div>
+      <div class="sec-head"><span class="num">12</span><h2>Remove Duplicates</h2></div>
 <pre><span class="c">// Primitives — Set is cleanest</span>
 <span class="k">const</span> unique = [...<span class="k">new</span> <span class="f">Set</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">2</span>, <span class="n">3</span>])]; <span class="c">// [1, 2, 3]</span>
 
@@ -327,7 +388,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-groupby">
-      <div class="sec-head"><span class="num">12</span><h2>Group By</h2></div>
+      <div class="sec-head"><span class="num">13</span><h2>Group By</h2></div>
 <pre><span class="k">function</span> <span class="f">groupBy</span>(arr, keyFn) {
   <span class="k">return</span> arr.<span class="f">reduce</span>((acc, item) =&gt; {
     <span class="k">const</span> key = <span class="f">keyFn</span>(item);
@@ -346,7 +407,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-counter">
-      <div class="sec-head"><span class="num">13</span><h2>Why does this counter only add 1?</h2></div>
+      <div class="sec-head"><span class="num">14</span><h2>Why does this counter only add 1?</h2></div>
       <p>A very common React trap. Calling the setter with the current value three times batches into a single +1.</p>
 <pre><span class="c">// ❌ All three read the same stale `count`</span>
 <span class="k">const</span> handleClick = () =&gt; {
@@ -365,7 +426,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
     </section>
 
     <section id="c-fetch">
-      <div class="sec-head"><span class="num">14</span><h2>Build a useFetch Custom Hook</h2></div>
+      <div class="sec-head"><span class="num">15</span><h2>Build a useFetch Custom Hook</h2></div>
       <p>A reusable data-fetching hook with loading and error states — and proper cleanup to avoid setting state after unmount.</p>
 <pre><span class="k">function</span> <span class="f">useFetch</span>(url) {
   <span class="k">const</span> [data, setData]       = <span class="f">useState</span>(<span class="k">null</span>);
@@ -399,7 +460,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
   </main>
 </div>
 
-<footer>Problems &amp; interview Q&amp;A · part of the Frontend Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+<footer>Problems &amp; interview Q&amp;A · part of the SD Notes set · use <code>/</code> to filter, Print for PDF.</footer>
 
 <script src="filter.js"></script>
 </body>

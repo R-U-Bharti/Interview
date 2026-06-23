@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Databases — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SD <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html" class="active">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#sqlvnosql">1 · SQL vs NoSQL</a>
+    <a href="#sql">2 · SQL Basics</a>
+    <a href="#keys">3 · Keys & Relationships</a>
+    <a href="#joins">4 · Joins</a>
+    <a href="#acid">5 · ACID & Transactions</a>
+    <a href="#normal">6 · Normalization</a>
+    <a href="#nosql">7 · NoSQL Types</a>
+    <a href="#mongo">8 · MongoDB</a>
+    <a href="#aggregation">9 · Aggregation</a>
+    <a href="#indexing">10 · Indexing</a>
+    <a href="#redis">11 · Redis</a>
+    <a href="#caching">12 · Caching with Redis</a>
+    <a href="#choose">13 · Choosing a Database</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>Databases — Deep Dive</h1>
+      <p class="lead">Relational vs document stores, indexing, transactions, and Redis — the data layer a backend dev is expected to know.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="sqlvnosql">
+      <div class="sec-head"><span class="num">01</span><h2>SQL vs NoSQL</h2></div>
+      <table>
+        <tr><th></th><th>SQL (Relational)</th><th>NoSQL (Non-relational)</th></tr>
+        <tr><td>Model</td><td>Tables, rows, columns</td><td>Documents, key-value, graph, wide-column</td></tr>
+        <tr><td>Schema</td><td>Fixed, predefined</td><td>Flexible / dynamic</td></tr>
+        <tr><td>Scaling</td><td>Vertical (scale up)</td><td>Horizontal (scale out)</td></tr>
+        <tr><td>Relationships</td><td>Joins across tables</td><td>Embedded docs / references</td></tr>
+        <tr><td>Consistency</td><td>Strong (ACID)</td><td>Often eventual (BASE)</td></tr>
+        <tr><td>Examples</td><td>PostgreSQL, MySQL, SQL Server</td><td>MongoDB, Redis, Cassandra, DynamoDB</td></tr>
+        <tr><td>Best for</td><td>Structured data, complex queries, transactions</td><td>Flexible/large-scale data, rapid iteration, high write volume</td></tr>
+      </table>
+      <div class="callout">Interview line: "SQL for structured, relational data with strong consistency and complex queries; NoSQL for flexible schemas, horizontal scale, and high-throughput workloads."</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="sql">
+      <div class="sec-head"><span class="num">02</span><h2>SQL Basics</h2></div>
+      <p>SQL is split into sub-languages: <span class="term">DDL</span> (define schema), <span class="term">DML</span> (manipulate data), <span class="term">DQL</span> (query), <span class="term">DCL</span> (permissions), <span class="term">TCL</span> (transactions).</p>
+<pre><span class="c">-- DDL: define a table</span>
+<span class="k">CREATE TABLE</span> users (
+  id        <span class="k">SERIAL PRIMARY KEY</span>,
+  email     <span class="k">VARCHAR</span>(<span class="n">255</span>) <span class="k">UNIQUE NOT NULL</span>,
+  name      <span class="k">VARCHAR</span>(<span class="n">100</span>),
+  created_at <span class="k">TIMESTAMP DEFAULT</span> now()
+);
+
+<span class="c">-- DML / DQL</span>
+<span class="k">INSERT INTO</span> users (email, name) <span class="k">VALUES</span> (<span class="s">'a@x.com'</span>, <span class="s">'Ada'</span>);
+<span class="k">SELECT</span> id, name <span class="k">FROM</span> users <span class="k">WHERE</span> email = <span class="s">'a@x.com'</span>;
+<span class="k">UPDATE</span> users <span class="k">SET</span> name = <span class="s">'Ada L'</span> <span class="k">WHERE</span> id = <span class="n">1</span>;
+<span class="k">DELETE FROM</span> users <span class="k">WHERE</span> id = <span class="n">1</span>;
+
+<span class="c">-- filtering, sorting, paging, grouping</span>
+<span class="k">SELECT</span> country, <span class="f">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> users
+<span class="k">WHERE</span> active = <span class="k">true</span>
+<span class="k">GROUP BY</span> country
+<span class="k">HAVING</span> <span class="f">COUNT</span>(*) &gt; <span class="n">10</span>
+<span class="k">ORDER BY</span> total <span class="k">DESC</span>
+<span class="k">LIMIT</span> <span class="n">20</span> <span class="k">OFFSET</span> <span class="n">0</span>;</pre>
+      <div class="callout"><b>WHERE</b> filters rows before grouping; <b>HAVING</b> filters after <code>GROUP BY</code> (it can use aggregates like <code>COUNT</code>).</div>
+    </section>
+
+    <!-- 3 -->
+    <section id="keys">
+      <div class="sec-head"><span class="num">03</span><h2>Keys & Relationships</h2></div>
+      <table>
+        <tr><th>Key</th><th>Meaning</th></tr>
+        <tr><td><b>Primary Key</b></td><td>Uniquely identifies a row; not null, one per table</td></tr>
+        <tr><td><b>Foreign Key</b></td><td>References a primary key in another table → enforces relationships</td></tr>
+        <tr><td><b>Unique Key</b></td><td>Values must be unique (can be null)</td></tr>
+        <tr><td><b>Composite Key</b></td><td>Primary key spanning multiple columns</td></tr>
+      </table>
+      <table>
+        <tr><th>Relationship</th><th>Example</th></tr>
+        <tr><td>One-to-One</td><td>User ↔ Profile</td></tr>
+        <tr><td>One-to-Many</td><td>User → many Orders</td></tr>
+        <tr><td>Many-to-Many</td><td>Students ↔ Courses (via a join table)</td></tr>
+      </table>
+<pre><span class="k">CREATE TABLE</span> orders (
+  id      <span class="k">SERIAL PRIMARY KEY</span>,
+  user_id <span class="k">INT REFERENCES</span> users(id) <span class="k">ON DELETE CASCADE</span>,
+  total   <span class="k">NUMERIC</span>(<span class="n">10</span>,<span class="n">2</span>)
+);</pre>
+    </section>
+
+    <!-- 4 -->
+    <section id="joins">
+      <div class="sec-head"><span class="num">04</span><h2>Joins</h2></div>
+      <p>Joins combine rows from multiple tables on a related column.</p>
+      <table>
+        <tr><th>Join</th><th>Returns</th></tr>
+        <tr><td><b>INNER JOIN</b></td><td>Only rows matching in both tables</td></tr>
+        <tr><td><b>LEFT JOIN</b></td><td>All left rows + matching right (nulls if none)</td></tr>
+        <tr><td><b>RIGHT JOIN</b></td><td>All right rows + matching left</td></tr>
+        <tr><td><b>FULL OUTER JOIN</b></td><td>All rows from both, matched where possible</td></tr>
+      </table>
+<pre><span class="c">-- every order with its user's name</span>
+<span class="k">SELECT</span> o.id, u.name, o.total
+<span class="k">FROM</span> orders o
+<span class="k">INNER JOIN</span> users u <span class="k">ON</span> u.id = o.user_id;
+
+<span class="c">-- all users, even those with no orders</span>
+<span class="k">SELECT</span> u.name, <span class="f">COUNT</span>(o.id) <span class="k">AS</span> order_count
+<span class="k">FROM</span> users u
+<span class="k">LEFT JOIN</span> orders o <span class="k">ON</span> o.user_id = u.id
+<span class="k">GROUP BY</span> u.name;</pre>
+    </section>
+
+    <!-- 5 -->
+    <section id="acid">
+      <div class="sec-head"><span class="num">05</span><h2>ACID & Transactions</h2></div>
+      <p>A <strong>transaction</strong> is a group of operations that succeed or fail as one unit. <strong>ACID</strong> guarantees make them reliable.</p>
+      <table>
+        <tr><th>Property</th><th>Meaning</th></tr>
+        <tr><td><b>A</b>tomicity</td><td>All steps happen, or none do (rollback on failure)</td></tr>
+        <tr><td><b>C</b>onsistency</td><td>The DB moves from one valid state to another (constraints hold)</td></tr>
+        <tr><td><b>I</b>solation</td><td>Concurrent transactions don't interfere</td></tr>
+        <tr><td><b>D</b>urability</td><td>Once committed, data survives crashes</td></tr>
+      </table>
+<pre><span class="c">-- transfer money: both updates commit, or neither does</span>
+<span class="k">BEGIN</span>;
+  <span class="k">UPDATE</span> accounts <span class="k">SET</span> balance = balance - <span class="n">100</span> <span class="k">WHERE</span> id = <span class="n">1</span>;
+  <span class="k">UPDATE</span> accounts <span class="k">SET</span> balance = balance + <span class="n">100</span> <span class="k">WHERE</span> id = <span class="n">2</span>;
+<span class="k">COMMIT</span>;   <span class="c">-- or ROLLBACK; on error</span></pre>
+      <div class="callout">NoSQL stores often favor <b>BASE</b> (Basically Available, Soft state, Eventual consistency) over ACID — trading strict consistency for availability and scale.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="normal">
+      <div class="sec-head"><span class="num">06</span><h2>Normalization</h2></div>
+      <p><strong>Normalization</strong> organizes tables to reduce redundancy and avoid anomalies, by splitting data into related tables.</p>
+      <table>
+        <tr><th>Form</th><th>Rule (simplified)</th></tr>
+        <tr><td><b>1NF</b></td><td>Atomic values, no repeating groups</td></tr>
+        <tr><td><b>2NF</b></td><td>1NF + no partial dependency on part of a composite key</td></tr>
+        <tr><td><b>3NF</b></td><td>2NF + no transitive dependency (non-key → non-key)</td></tr>
+      </table>
+      <div class="callout">Trade-off: normalization removes duplication but adds joins. <b>Denormalization</b> (deliberately duplicating data) speeds reads at the cost of write complexity — common in NoSQL and analytics.</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="nosql">
+      <div class="sec-head"><span class="num">07</span><h2>NoSQL Types</h2></div>
+      <table>
+        <tr><th>Type</th><th>Stores as</th><th>Examples</th><th>Use</th></tr>
+        <tr><td>Document</td><td>JSON-like documents</td><td>MongoDB, CouchDB</td><td>Flexible records, content, catalogs</td></tr>
+        <tr><td>Key-Value</td><td>Key → value</td><td>Redis, DynamoDB</td><td>Caching, sessions, counters</td></tr>
+        <tr><td>Wide-Column</td><td>Rows with dynamic columns</td><td>Cassandra, HBase</td><td>Time-series, huge write volume</td></tr>
+        <tr><td>Graph</td><td>Nodes + edges</td><td>Neo4j</td><td>Social networks, recommendations</td></tr>
+      </table>
+    </section>
+
+    <!-- 8 -->
+    <section id="mongo">
+      <div class="sec-head"><span class="num">08</span><h2>MongoDB</h2></div>
+      <p><strong>MongoDB</strong> is a document database. A <strong>database</strong> holds <strong>collections</strong> (like tables), which hold <strong>documents</strong> (BSON — binary JSON).</p>
+      <table>
+        <tr><th>SQL</th><th>MongoDB</th></tr>
+        <tr><td>Table</td><td>Collection</td></tr>
+        <tr><td>Row</td><td>Document</td></tr>
+        <tr><td>Column</td><td>Field</td></tr>
+        <tr><td>JOIN</td><td>$lookup / embedded docs</td></tr>
+      </table>
+<pre><span class="c">// CRUD with the Mongo shell / driver</span>
+db.users.<span class="f">insertOne</span>({ name: <span class="s">'Ada'</span>, age: <span class="n">30</span>, roles: [<span class="s">'admin'</span>] });
+
+db.users.<span class="f">find</span>({ age: { $gt: <span class="n">18</span> } });          <span class="c">// query operators</span>
+db.users.<span class="f">findOne</span>({ name: <span class="s">'Ada'</span> });
+
+db.users.<span class="f">updateOne</span>(
+  { name: <span class="s">'Ada'</span> },
+  { $set: { age: <span class="n">31</span> }, $push: { roles: <span class="s">'editor'</span> } }
+);
+
+db.users.<span class="f">deleteOne</span>({ name: <span class="s">'Ada'</span> });</pre>
+      <h3>Embedding vs Referencing</h3>
+      <table>
+        <tr><th>Embed (nested doc)</th><th>Reference (store an _id)</th></tr>
+        <tr><td>Data read together, bounded size</td><td>Data large, shared, or unbounded</td></tr>
+        <tr><td>Fewer queries, fast reads</td><td>Avoids duplication; needs $lookup/extra query</td></tr>
+      </table>
+    </section>
+
+    <!-- 9 -->
+    <section id="aggregation">
+      <div class="sec-head"><span class="num">09</span><h2>Aggregation Pipeline</h2></div>
+      <p>MongoDB's aggregation runs documents through a <strong>pipeline</strong> of stages (like SQL's GROUP BY + more).</p>
+<pre>db.orders.<span class="f">aggregate</span>([
+  { $match:   { status: <span class="s">'paid'</span> } },              <span class="c">// filter (WHERE)</span>
+  { $group:   { _id: <span class="s">'$userId'</span>,
+                total: { $sum: <span class="s">'$amount'</span> } } },    <span class="c">// group + sum</span>
+  { $sort:    { total: -<span class="n">1</span> } },                    <span class="c">// ORDER BY desc</span>
+  { $limit:   <span class="n">10</span> }                                <span class="c">// top 10</span>
+]);</pre>
+    </section>
+
+    <!-- 10 -->
+    <section id="indexing">
+      <div class="sec-head"><span class="num">10</span><h2>Indexing</h2></div>
+      <p>An <strong>index</strong> is a separate data structure (usually a <span class="term">B-tree</span>) that lets the DB find rows <em>without scanning the whole table</em> — like a book's index. It turns an <code>O(n)</code> full scan into an <code>O(log n)</code> lookup.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 180" role="img" aria-label="Index vs full scan" xmlns="http://www.w3.org/2000/svg">
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <text x="140" y="24" fill="#fca5a5" font-weight="700">Without index — full scan O(n)</text>
+            <rect x="40" y="40" width="200" height="26" rx="4" fill="#1c222b" stroke="#fca5a5"/>
+            <text x="140" y="57" fill="#a8b3c2" font-size="10">check every row 1 … n</text>
+            <text x="420" y="24" fill="#86efac" font-weight="700">With index — B-tree O(log n)</text>
+            <rect x="370" y="40" width="100" height="22" rx="4" fill="#1c222b" stroke="#86efac"/>
+            <text x="420" y="56" fill="#a8b3c2" font-size="10">root</text>
+            <rect x="330" y="80" width="70" height="22" rx="4" fill="#1c222b" stroke="#86efac"/>
+            <rect x="440" y="80" width="70" height="22" rx="4" fill="#1c222b" stroke="#86efac"/>
+            <rect x="320" y="120" width="50" height="20" rx="4" fill="#0b0e13" stroke="#262d38"/>
+            <rect x="380" y="120" width="50" height="20" rx="4" fill="#0b0e13" stroke="#262d38"/>
+            <rect x="450" y="120" width="50" height="20" rx="4" fill="#0b0e13" stroke="#262d38"/>
+            <path d="M420 62 L365 80 M420 62 L475 80" stroke="#86efac" fill="none"/>
+            <path d="M365 102 L345 120 M365 102 L405 120 M475 102 L475 120" stroke="#86efac" fill="none"/>
+          </g>
+        </svg>
+        <figcaption>An index trades extra storage and slower writes for much faster reads on the indexed columns.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Index type</th><th>Use</th></tr>
+        <tr><td>Single-column</td><td>Filter/sort on one column</td></tr>
+        <tr><td>Composite</td><td>Queries filtering on multiple columns (order matters — leftmost prefix)</td></tr>
+        <tr><td>Unique</td><td>Enforce uniqueness + speed lookups</td></tr>
+        <tr><td>Full-text</td><td>Search within text</td></tr>
+        <tr><td>Hash</td><td>Exact-match equality only (no ranges)</td></tr>
+      </table>
+<pre><span class="c">-- SQL</span>
+<span class="k">CREATE INDEX</span> idx_users_email <span class="k">ON</span> users(email);
+<span class="k">CREATE INDEX</span> idx_orders_user_status <span class="k">ON</span> orders(user_id, status);
+
+<span class="c">// MongoDB</span>
+db.users.<span class="f">createIndex</span>({ email: <span class="n">1</span> }, { unique: <span class="k">true</span> }); <span class="c">// 1 = ascending</span></pre>
+      <div class="callout warn">Don't over-index. Each index <b>speeds reads but slows writes</b> (every insert/update must update the indexes) and uses disk. Index the columns you actually filter, join, or sort on.</div>
+      <div class="callout">Use <code>EXPLAIN</code> (SQL) or <code>.explain()</code> (Mongo) to confirm a query uses an index instead of doing a full scan.</div>
+    </section>
+
+    <!-- 11 -->
+    <section id="redis">
+      <div class="sec-head"><span class="num">11</span><h2>Redis</h2></div>
+      <p><strong>Redis</strong> (REmote DIctionary Server) is an <strong>in-memory key-value store</strong>. Because data lives in RAM, reads/writes are sub-millisecond — making it the go-to for caching, sessions, rate limiting, queues, and leaderboards.</p>
+      <table>
+        <tr><th>Data type</th><th>Use case</th></tr>
+        <tr><td>String</td><td>Cache values, counters (<code>INCR</code>)</td></tr>
+        <tr><td>Hash</td><td>Objects (user → {name, age})</td></tr>
+        <tr><td>List</td><td>Queues, recent activity</td></tr>
+        <tr><td>Set</td><td>Unique items, tags</td></tr>
+        <tr><td>Sorted Set</td><td>Leaderboards, ranking by score</td></tr>
+      </table>
+<pre><span class="c"># core commands</span>
+SET   user:1 <span class="s">"Ada"</span>
+GET   user:1
+SET   session:abc <span class="s">"..."</span> EX <span class="n">900</span>   <span class="c"># expire in 900s (TTL)</span>
+INCR  page:views                 <span class="c"># atomic counter</span>
+EXPIRE user:1 <span class="n">60</span>
+TTL   user:1
+DEL   user:1</pre>
+      <h3>Persistence</h3>
+      <table>
+        <tr><th>Mode</th><th>How</th></tr>
+        <tr><td><b>RDB</b></td><td>Point-in-time snapshots to disk (compact, can lose recent writes)</td></tr>
+        <tr><td><b>AOF</b></td><td>Append-only log of every write (durable, larger)</td></tr>
+      </table>
+      <div class="callout">Redis is single-threaded for commands, so each operation is atomic — no race conditions on a single key. That's why <code>INCR</code> is safe for counters and rate limiters.</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="caching">
+      <div class="sec-head"><span class="num">12</span><h2>Caching with Redis</h2></div>
+      <p>The most common Redis pattern is <strong>cache-aside</strong>: check the cache first; on a miss, read the DB and populate the cache.</p>
+<pre><span class="k">async</span> <span class="k">function</span> <span class="f">getUser</span>(id) {
+  <span class="k">const</span> key = <span class="s">`user:</span>${id}<span class="s">`</span>;
+
+  <span class="k">const</span> cached = <span class="k">await</span> redis.<span class="f">get</span>(key);
+  <span class="k">if</span> (cached) <span class="k">return</span> <span class="f">JSON</span>.<span class="f">parse</span>(cached);   <span class="c">// cache hit ✅</span>
+
+  <span class="k">const</span> user = <span class="k">await</span> db.users.<span class="f">findById</span>(id); <span class="c">// miss → hit DB</span>
+  <span class="k">await</span> redis.<span class="f">set</span>(key, <span class="f">JSON</span>.<span class="f">stringify</span>(user), <span class="s">'EX'</span>, <span class="n">300</span>); <span class="c">// cache 5 min</span>
+  <span class="k">return</span> user;
+}</pre>
+      <table>
+        <tr><th>Strategy</th><th>Behavior</th></tr>
+        <tr><td>Cache-aside (lazy)</td><td>App loads cache on miss; most common</td></tr>
+        <tr><td>Write-through</td><td>Write to cache + DB together (fresh, slower writes)</td></tr>
+        <tr><td>Write-back</td><td>Write to cache, flush to DB later (fast, risk of loss)</td></tr>
+      </table>
+      <div class="callout warn">Always set a <b>TTL</b> and have an invalidation plan — stale cache is a classic bug. "There are only two hard things: cache invalidation and naming things."</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="choose">
+      <div class="sec-head"><span class="num">13</span><h2>Choosing a Database</h2></div>
+      <table>
+        <tr><th>Need</th><th>Pick</th></tr>
+        <tr><td>Transactions, relationships, strong consistency</td><td>SQL (PostgreSQL/MySQL)</td></tr>
+        <tr><td>Flexible schema, rapid iteration, nested data</td><td>MongoDB</td></tr>
+        <tr><td>Caching, sessions, rate limiting, real-time</td><td>Redis</td></tr>
+        <tr><td>Massive write throughput, time-series</td><td>Cassandra</td></tr>
+        <tr><td>Highly connected data</td><td>Graph (Neo4j)</td></tr>
+      </table>
+      <div class="callout good">Real systems are <b>polyglot</b>: e.g. PostgreSQL as the source of truth, Redis for caching/sessions, and Elasticsearch for search — each tool for what it's best at.</div>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>Databases deep dive · part of the SD Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

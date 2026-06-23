@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backend & System Design — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SD <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html" class="active">Backend</a>
+    <a href="docker.html">Docker</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#scaling">1 · Scaling: Vertical vs Horizontal</a>
+    <a href="#lb">2 · Load Balancers</a>
+    <a href="#lbalgo">3 · LB Algorithms & Methods</a>
+    <a href="#proxy">4 · Proxy vs Reverse Proxy</a>
+    <a href="#caching">5 · Caching Strategies</a>
+    <a href="#cdn">6 · CDN</a>
+    <a href="#dbscale">7 · DB Scaling: Replication & Sharding</a>
+    <a href="#cap">8 · CAP Theorem</a>
+    <a href="#queue">9 · Message Queues</a>
+    <a href="#ratelimit">10 · Rate Limiting</a>
+    <a href="#rest">11 · REST API Design</a>
+    <a href="#monomicro">12 · Monolith vs Microservices</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>Backend & System Design</h1>
+      <p class="lead">The FAQ a backend dev is grilled on — scaling, load balancing, caching, and the trade-offs behind reliable systems.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="scaling">
+      <div class="sec-head"><span class="num">01</span><h2>Scaling: Vertical vs Horizontal</h2></div>
+      <table>
+        <tr><th></th><th>Vertical (Scale Up)</th><th>Horizontal (Scale Out)</th></tr>
+        <tr><td>How</td><td>Bigger machine (more CPU/RAM)</td><td>More machines</td></tr>
+        <tr><td>Limit</td><td>Hardware ceiling</td><td>Near-unlimited</td></tr>
+        <tr><td>Complexity</td><td>Simple — no code change</td><td>Needs load balancing, statelessness</td></tr>
+        <tr><td>Failure</td><td>Single point of failure</td><td>Redundant / fault-tolerant</td></tr>
+      </table>
+      <div class="callout">Horizontal scaling needs <b>stateless</b> app servers — store session/state in a shared place (Redis, DB), so any server can handle any request.</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="lb">
+      <div class="sec-head"><span class="num">02</span><h2>Load Balancers</h2></div>
+      <p>A <strong>load balancer (LB)</strong> sits in front of multiple servers and distributes incoming traffic across them. It improves <em>throughput, availability, and fault tolerance</em> — if one server dies, traffic routes to the healthy ones.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 600 230" role="img" aria-label="Load balancer distributing traffic" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="la" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <rect x="20" y="95" width="90" height="40" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="65" y="119" fill="#7dd3fc" font-weight="700">Clients</text>
+            <rect x="240" y="90" width="110" height="50" rx="10" fill="#1c222b" stroke="#c4b5fd" stroke-width="1.5"/>
+            <text x="295" y="110" fill="#c4b5fd" font-weight="700">Load</text>
+            <text x="295" y="126" fill="#c4b5fd" font-weight="700">Balancer</text>
+            <rect x="490" y="20" width="90" height="38" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="535" y="43" fill="#86efac" font-weight="700">Server 1</text>
+            <rect x="490" y="96" width="90" height="38" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="535" y="119" fill="#86efac" font-weight="700">Server 2</text>
+            <rect x="490" y="172" width="90" height="38" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="535" y="195" fill="#86efac" font-weight="700">Server 3</text>
+            <path d="M110 115 H238" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#la)"/>
+            <path d="M350 105 C420 80 440 55 488 42" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#la)"/>
+            <path d="M350 115 H488" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#la)"/>
+            <path d="M350 125 C420 150 440 175 488 190" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#la)"/>
+            <text x="430" y="222" fill="#6b7686" font-size="9.5">+ health checks remove dead servers</text>
+          </g>
+        </svg>
+        <figcaption>The LB also does <b>health checks</b> — it stops routing to a server that fails to respond.</figcaption>
+      </figure>
+      <h3>Types by network layer</h3>
+      <table>
+        <tr><th>Type</th><th>Operates on</th><th>Notes</th></tr>
+        <tr><td><b>L4 (Transport)</b></td><td>IP + TCP/UDP</td><td>Fast, no payload inspection; routes by IP/port</td></tr>
+        <tr><td><b>L7 (Application)</b></td><td>HTTP content</td><td>Routes by URL/header/cookie; enables content-based routing, SSL termination</td></tr>
+      </table>
+      <table>
+        <tr><th>Type by deployment</th><th>Example</th></tr>
+        <tr><td>Hardware</td><td>F5 (physical appliance)</td></tr>
+        <tr><td>Software</td><td>Nginx, HAProxy</td></tr>
+        <tr><td>Cloud / managed</td><td>AWS ELB/ALB, GCP Load Balancing</td></tr>
+      </table>
+    </section>
+
+    <!-- 3 -->
+    <section id="lbalgo">
+      <div class="sec-head"><span class="num">03</span><h2>Load Balancing Algorithms & Methods</h2></div>
+      <p>The <strong>method</strong> decides <em>which</em> server gets the next request.</p>
+      <table>
+        <tr><th>Algorithm</th><th>How it picks</th><th>Good when</th></tr>
+        <tr><td><b>Round Robin</b></td><td>Each server in turn, cyclically</td><td>Servers are equal</td></tr>
+        <tr><td><b>Weighted Round Robin</b></td><td>Round robin biased by server capacity</td><td>Servers differ in power</td></tr>
+        <tr><td><b>Least Connections</b></td><td>Server with fewest active connections</td><td>Long-lived / uneven requests</td></tr>
+        <tr><td><b>Least Response Time</b></td><td>Fastest-responding server</td><td>Latency-sensitive</td></tr>
+        <tr><td><b>IP Hash</b></td><td>Hash of client IP → fixed server</td><td>Session stickiness needed</td></tr>
+        <tr><td><b>Random</b></td><td>Random (optionally weighted)</td><td>Simple, large fleets</td></tr>
+      </table>
+      <h3>Approaches to session state</h3>
+      <table>
+        <tr><th>Approach</th><th>Detail</th></tr>
+        <tr><td><b>Sticky sessions</b></td><td>LB pins a user to one server (via cookie/IP hash). Simple, but breaks horizontal scaling &amp; failover.</td></tr>
+        <tr><td><b>Stateless + shared store</b></td><td>Any server handles any request; session lives in Redis/DB. Preferred for scale.</td></tr>
+      </table>
+      <div class="callout">Interview line: "Round robin for equal servers, least-connections for uneven load, and IP-hash when you need stickiness — but prefer stateless servers with a shared session store so the LB can route freely and failover cleanly."</div>
+    </section>
+
+    <!-- 4 -->
+    <section id="proxy">
+      <div class="sec-head"><span class="num">04</span><h2>Forward Proxy vs Reverse Proxy</h2></div>
+      <table>
+        <tr><th></th><th>Forward Proxy</th><th>Reverse Proxy</th></tr>
+        <tr><td>Sits in front of</td><td>The client</td><td>The servers</td></tr>
+        <tr><td>Hides</td><td>The client from the server</td><td>The servers from the client</td></tr>
+        <tr><td>Use</td><td>Corporate filtering, VPN, anonymity</td><td>Load balancing, SSL termination, caching, security (e.g. Nginx)</td></tr>
+      </table>
+      <div class="callout">A load balancer is a type of reverse proxy. Reverse proxies also handle SSL termination, compression, caching, and request routing.</div>
+    </section>
+
+    <!-- 5 -->
+    <section id="caching">
+      <div class="sec-head"><span class="num">05</span><h2>Caching Strategies</h2></div>
+      <p>Caching stores frequently used data closer/faster to cut latency and DB load. It can live at many layers.</p>
+      <table>
+        <tr><th>Layer</th><th>Example</th></tr>
+        <tr><td>Browser</td><td>HTTP cache headers, localStorage</td></tr>
+        <tr><td>CDN</td><td>Static assets at the edge</td></tr>
+        <tr><td>Application</td><td>Redis / Memcached</td></tr>
+        <tr><td>Database</td><td>Query cache, materialized views</td></tr>
+      </table>
+      <table>
+        <tr><th>Pattern</th><th>Behavior</th></tr>
+        <tr><td>Cache-aside</td><td>App checks cache; on miss, loads DB &amp; fills cache</td></tr>
+        <tr><td>Write-through</td><td>Writes go to cache + DB together (consistent, slower)</td></tr>
+        <tr><td>Write-back</td><td>Write cache now, DB later (fast, risk of loss)</td></tr>
+      </table>
+      <table>
+        <tr><th>Eviction policy</th><th>Removes</th></tr>
+        <tr><td><b>LRU</b></td><td>Least Recently Used</td></tr>
+        <tr><td><b>LFU</b></td><td>Least Frequently Used</td></tr>
+        <tr><td><b>TTL</b></td><td>Expires after a set time</td></tr>
+      </table>
+      <div class="callout warn">Watch for <b>cache stampede</b> (many misses hit the DB at once when a hot key expires) — mitigate with locks, staggered TTLs, or background refresh.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="cdn">
+      <div class="sec-head"><span class="num">06</span><h2>CDN (Content Delivery Network)</h2></div>
+      <p>A <strong>CDN</strong> is a network of geographically distributed <em>edge servers</em> that cache static content (images, JS/CSS, video) close to users — cutting latency and offloading your origin server.</p>
+      <div class="callout good">Serve static assets via CDN (Cloudflare, CloudFront, Fastly). The user downloads from the nearest edge instead of your origin across the world.</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="dbscale">
+      <div class="sec-head"><span class="num">07</span><h2>DB Scaling: Replication & Sharding</h2></div>
+      <table>
+        <tr><th></th><th>Replication</th><th>Sharding (Partitioning)</th></tr>
+        <tr><td>What</td><td>Copy data to multiple nodes</td><td>Split data across nodes by a key</td></tr>
+        <tr><td>Helps</td><td>Read scaling + redundancy</td><td>Write scaling + huge datasets</td></tr>
+        <tr><td>Pattern</td><td>Primary (writes) → replicas (reads)</td><td>Shard by userId / region / hash</td></tr>
+        <tr><td>Downside</td><td>Replication lag (eventual consistency)</td><td>Complex; cross-shard queries are hard</td></tr>
+      </table>
+      <div class="callout">Common combo: a <b>primary-replica</b> setup (writes to primary, reads spread across replicas) plus <b>sharding</b> once a single primary can't handle the write volume.</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="cap">
+      <div class="sec-head"><span class="num">08</span><h2>CAP Theorem</h2></div>
+      <p>In a distributed system you can guarantee only <strong>two</strong> of the three during a network partition:</p>
+      <table>
+        <tr><th>Letter</th><th>Means</th></tr>
+        <tr><td><b>C</b>onsistency</td><td>Every read sees the latest write</td></tr>
+        <tr><td><b>A</b>vailability</td><td>Every request gets a response</td></tr>
+        <tr><td><b>P</b>artition tolerance</td><td>System works despite network splits</td></tr>
+      </table>
+      <p>Since network partitions are unavoidable, real systems choose between <strong>CP</strong> and <strong>AP</strong>:</p>
+      <table>
+        <tr><th>Choice</th><th>Sacrifices</th><th>Examples</th></tr>
+        <tr><td><b>CP</b></td><td>Availability (rejects during partition)</td><td>MongoDB, HBase, RDBMS</td></tr>
+        <tr><td><b>AP</b></td><td>Strong consistency (eventual)</td><td>Cassandra, DynamoDB</td></tr>
+      </table>
+    </section>
+
+    <!-- 9 -->
+    <section id="queue">
+      <div class="sec-head"><span class="num">09</span><h2>Message Queues</h2></div>
+      <p>A <strong>message queue</strong> decouples producers from consumers, enabling <em>asynchronous</em> processing — the API responds immediately and heavy work happens in the background.</p>
+<pre><span class="c">// e.g. on signup, don't block the response on sending email</span>
+app.<span class="f">post</span>(<span class="s">'/signup'</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> user = <span class="k">await</span> createUser(req.body);
+  <span class="k">await</span> queue.<span class="f">add</span>(<span class="s">'sendWelcomeEmail'</span>, { userId: user.id }); <span class="c">// enqueue</span>
+  res.<span class="f">status</span>(<span class="n">201</span>).<span class="f">json</span>(user);   <span class="c">// respond now; worker emails later</span>
+});</pre>
+      <table>
+        <tr><th>Benefit</th><th>Detail</th></tr>
+        <tr><td>Decoupling</td><td>Producer &amp; consumer scale independently</td></tr>
+        <tr><td>Buffering</td><td>Absorbs spikes; smooths load</td></tr>
+        <tr><td>Reliability</td><td>Retries on failure; survives crashes</td></tr>
+      </table>
+      <div class="callout">Tools: <b>RabbitMQ</b> (queue), <b>Kafka</b> (high-throughput event streaming/log), <b>Redis</b>/BullMQ, AWS SQS. Use for emails, image processing, notifications, ETL.</div>
+    </section>
+
+    <!-- 10 -->
+    <section id="ratelimit">
+      <div class="sec-head"><span class="num">10</span><h2>Rate Limiting</h2></div>
+      <p>Caps how many requests a client can make in a window — protects against abuse, brute force, and overload.</p>
+      <table>
+        <tr><th>Algorithm</th><th>How</th></tr>
+        <tr><td>Fixed Window</td><td>N requests per fixed interval (simple; burst at edges)</td></tr>
+        <tr><td>Sliding Window</td><td>Rolling count — smoother</td></tr>
+        <tr><td>Token Bucket</td><td>Tokens refill over time; each request spends one (allows bursts)</td></tr>
+        <tr><td>Leaky Bucket</td><td>Processes at a constant rate; smooths spikes</td></tr>
+      </table>
+<pre><span class="c">// Redis-backed fixed window — atomic INCR + EXPIRE</span>
+<span class="k">const</span> key = <span class="s">`rate:</span>${ip}<span class="s">`</span>;
+<span class="k">const</span> count = <span class="k">await</span> redis.<span class="f">incr</span>(key);
+<span class="k">if</span> (count === <span class="n">1</span>) <span class="k">await</span> redis.<span class="f">expire</span>(key, <span class="n">60</span>); <span class="c">// 60s window</span>
+<span class="k">if</span> (count &gt; <span class="n">100</span>) <span class="k">return</span> res.<span class="f">status</span>(<span class="n">429</span>).<span class="f">send</span>(<span class="s">'Too Many Requests'</span>);</pre>
+    </section>
+
+    <!-- 11 -->
+    <section id="rest">
+      <div class="sec-head"><span class="num">11</span><h2>REST API Design</h2></div>
+      <p><strong>REST</strong> uses HTTP verbs on resource URLs. Keep endpoints noun-based and stateless.</p>
+      <table>
+        <tr><th>Method</th><th>Use</th><th>Idempotent?</th></tr>
+        <tr><td>GET</td><td>Read</td><td>✅</td></tr>
+        <tr><td>POST</td><td>Create</td><td>❌</td></tr>
+        <tr><td>PUT</td><td>Replace</td><td>✅</td></tr>
+        <tr><td>PATCH</td><td>Partial update</td><td>❌ (usually)</td></tr>
+        <tr><td>DELETE</td><td>Remove</td><td>✅</td></tr>
+      </table>
+      <table>
+        <tr><th>Status</th><th>Meaning</th></tr>
+        <tr><td>2xx</td><td>Success (200 OK, 201 Created, 204 No Content)</td></tr>
+        <tr><td>3xx</td><td>Redirect (301, 304 Not Modified)</td></tr>
+        <tr><td>4xx</td><td>Client error (400, 401, 403, 404, 429)</td></tr>
+        <tr><td>5xx</td><td>Server error (500, 502, 503)</td></tr>
+      </table>
+<pre><span class="c">// resource-oriented, plural nouns, versioned</span>
+GET    /api/v1/users          <span class="c">// list</span>
+GET    /api/v1/users/42       <span class="c">// one</span>
+POST   /api/v1/users          <span class="c">// create</span>
+PATCH  /api/v1/users/42       <span class="c">// update</span>
+DELETE /api/v1/users/42       <span class="c">// delete</span>
+GET    /api/v1/users/42/orders <span class="c">// nested resource</span></pre>
+    </section>
+
+    <!-- 12 -->
+    <section id="monomicro">
+      <div class="sec-head"><span class="num">12</span><h2>Monolith vs Microservices</h2></div>
+      <table>
+        <tr><th></th><th>Monolith</th><th>Microservices</th></tr>
+        <tr><td>Structure</td><td>One deployable app</td><td>Many small independent services</td></tr>
+        <tr><td>Deploy</td><td>All at once</td><td>Per service</td></tr>
+        <tr><td>Scaling</td><td>Whole app</td><td>Per service (granular)</td></tr>
+        <tr><td>Pros</td><td>Simple, fast to start, easy debugging</td><td>Independent teams/deploys, fault isolation</td></tr>
+        <tr><td>Cons</td><td>Tight coupling, scales as one</td><td>Network complexity, distributed data, ops overhead</td></tr>
+      </table>
+      <div class="callout good">Start with a well-structured monolith; split into microservices only when scale, team size, or clear domain boundaries justify the added complexity.</div>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>Backend &amp; system design · part of the SD Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

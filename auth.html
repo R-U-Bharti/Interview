@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Authentication — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SD <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html" class="active">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#vs">1 · AuthN vs AuthZ</a>
+    <a href="#factors">2 · Auth Factors & MFA</a>
+    <a href="#session">3 · Session-based Auth</a>
+    <a href="#token">4 · Token-based Auth</a>
+    <a href="#jwt">5 · JWT Structure</a>
+    <a href="#refresh">6 · Access & Refresh Tokens</a>
+    <a href="#sessvtoken">7 · Session vs Token</a>
+    <a href="#basic">8 · Basic & API Key</a>
+    <a href="#oauth">9 · OAuth 2.0</a>
+    <a href="#oidc">10 · OpenID Connect & SSO</a>
+    <a href="#cookies">11 · Cookie Security Flags</a>
+    <a href="#hashing">12 · Password Hashing</a>
+    <a href="#threats">13 · CSRF & XSS</a>
+    <a href="#authz">14 · Authorization (RBAC/ABAC)</a>
+    <a href="#best">15 · Best Practices</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>Authentication — Deep Dive</h1>
+      <p class="lead">Who you are vs what you can do — sessions, tokens, JWT, OAuth, and the security flags that hold it together.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="vs">
+      <div class="sec-head"><span class="num">01</span><h2>Authentication vs Authorization</h2></div>
+      <p>Two different questions, easy to confuse.</p>
+      <table>
+        <tr><th></th><th>Authentication (AuthN)</th><th>Authorization (AuthZ)</th></tr>
+        <tr><td>Question</td><td><b>Who are you?</b></td><td><b>What are you allowed to do?</b></td></tr>
+        <tr><td>Verifies</td><td>Identity (credentials)</td><td>Permissions (roles/scopes)</td></tr>
+        <tr><td>Example</td><td>Logging in with email + password</td><td>Only admins can delete a user</td></tr>
+        <tr><td>Comes</td><td>First</td><td>After authentication</td></tr>
+      </table>
+      <div class="callout">Interview line: "Authentication proves identity; authorization decides access. You authenticate once, then authorize on every protected action."</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="factors">
+      <div class="sec-head"><span class="num">02</span><h2>Auth Factors & MFA</h2></div>
+      <p>An <strong>authentication factor</strong> is a category of proof. <strong>Multi-Factor Auth (MFA / 2FA)</strong> combines two or more <em>different</em> categories — so a stolen password alone isn't enough.</p>
+      <table>
+        <tr><th>Factor</th><th>Meaning</th><th>Examples</th></tr>
+        <tr><td>Knowledge</td><td>Something you <b>know</b></td><td>Password, PIN, security question</td></tr>
+        <tr><td>Possession</td><td>Something you <b>have</b></td><td>Phone (OTP/TOTP), hardware key, authenticator app</td></tr>
+        <tr><td>Inherence</td><td>Something you <b>are</b></td><td>Fingerprint, Face ID, biometrics</td></tr>
+      </table>
+      <div class="callout good">TOTP (e.g. Google Authenticator) generates a 6-digit code from a shared secret + current time — works offline, more phishing-resistant than SMS OTP.</div>
+    </section>
+
+    <!-- 3 -->
+    <section id="session">
+      <div class="sec-head"><span class="num">03</span><h2>Session-based Authentication</h2></div>
+      <p><strong>Stateful</strong> auth. The server creates a session record and hands the browser a session ID in a cookie. Every later request sends that cookie; the server looks the session up to know who you are.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 640 200" role="img" aria-label="Session auth flow" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="sa" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="11">
+            <rect x="20" y="80" width="120" height="44" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="80" y="106" text-anchor="middle" fill="#7dd3fc" font-weight="700">Browser</text>
+            <rect x="500" y="80" width="120" height="44" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="560" y="100" text-anchor="middle" fill="#86efac" font-weight="700">Server</text>
+            <text x="560" y="116" text-anchor="middle" fill="#6b7686" font-size="9.5">+ session store</text>
+            <path d="M140 92 H498" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#sa)"/>
+            <text x="320" y="84" text-anchor="middle" fill="#a8b3c2" font-size="10">1 · login (email + password)</text>
+            <path d="M498 112 H142" fill="none" stroke="#86efac" stroke-width="1.4" marker-end="url(#sa)"/>
+            <text x="320" y="128" text-anchor="middle" fill="#a8b3c2" font-size="10">2 · Set-Cookie: sessionId=abc  (stored server-side)</text>
+            <text x="320" y="158" text-anchor="middle" fill="#6b7686" font-size="10">3 · every request auto-sends the cookie → server looks up session</text>
+          </g>
+        </svg>
+        <figcaption>State lives on the <b>server</b>. Logout = delete the session record.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Pros</th><th>Cons</th></tr>
+        <tr><td>Easy to revoke (delete session); small cookie</td><td>Server must store sessions; harder to scale horizontally (needs shared store like Redis)</td></tr>
+      </table>
+    </section>
+
+    <!-- 4 -->
+    <section id="token">
+      <div class="sec-head"><span class="num">04</span><h2>Token-based Authentication</h2></div>
+      <p><strong>Stateless</strong> auth. On login the server returns a signed <strong>token</strong> (usually a JWT). The client stores it and sends it on each request, typically in the <code>Authorization</code> header. The server just <em>verifies the signature</em> — no lookup needed.</p>
+<pre><span class="c">// client sends the token on every protected request</span>
+fetch(<span class="s">'/api/profile'</span>, {
+  headers: {
+    <span class="s">'Authorization'</span>: <span class="s">`Bearer </span>${token}<span class="s">`</span>
+  }
+});</pre>
+      <div class="callout">"Bearer" means whoever <em>bears</em> (holds) the token is granted access — so protecting the token in transit and storage is critical.</div>
+    </section>
+
+    <!-- 5 -->
+    <section id="jwt">
+      <div class="sec-head"><span class="num">05</span><h2>JWT Structure</h2></div>
+      <p>A <strong>JSON Web Token</strong> is three Base64URL parts joined by dots: <code>header.payload.signature</code>.</p>
+      <table>
+        <tr><th>Part</th><th>Contains</th></tr>
+        <tr><td><b>Header</b></td><td>Token type + signing algorithm, e.g. <code>{ "alg": "HS256", "typ": "JWT" }</code></td></tr>
+        <tr><td><b>Payload</b></td><td>Claims — <code>sub</code> (user id), <code>role</code>, <code>iat</code> (issued at), <code>exp</code> (expiry)</td></tr>
+        <tr><td><b>Signature</b></td><td><code>HMAC(header + payload, secret)</code> — proves it wasn't tampered with</td></tr>
+      </table>
+<pre><span class="c">// eyJhbGci...  .  eyJzdWIi...  .  SflKxwRJ...</span>
+<span class="c">//   header         payload         signature</span>
+
+<span class="k">const</span> jwt = <span class="f">require</span>(<span class="s">'jsonwebtoken'</span>);
+
+<span class="c">// sign on login</span>
+<span class="k">const</span> token = jwt.<span class="f">sign</span>(
+  { sub: user.id, role: user.role },   <span class="c">// payload</span>
+  process.env.JWT_SECRET,              <span class="c">// secret</span>
+  { expiresIn: <span class="s">'15m'</span> }                 <span class="c">// short-lived</span>
+);
+
+<span class="c">// verify on protected routes</span>
+<span class="k">try</span> {
+  <span class="k">const</span> decoded = jwt.<span class="f">verify</span>(token, process.env.JWT_SECRET);
+  <span class="f">console</span>.<span class="f">log</span>(decoded.sub, decoded.role);
+} <span class="k">catch</span> (err) {
+  <span class="c">// invalid or expired → 401</span>
+}</pre>
+      <div class="callout warn">The payload is only <b>Base64-encoded, not encrypted</b> — anyone can read it. Never put passwords or secrets in a JWT. The signature only guarantees integrity, not confidentiality.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="refresh">
+      <div class="sec-head"><span class="num">06</span><h2>Access & Refresh Tokens</h2></div>
+      <p>Short-lived access tokens limit damage if stolen; refresh tokens avoid making users log in constantly.</p>
+      <table>
+        <tr><th></th><th>Access Token</th><th>Refresh Token</th></tr>
+        <tr><td>Lifetime</td><td>Short (5–15 min)</td><td>Long (days–weeks)</td></tr>
+        <tr><td>Sent</td><td>On every API request</td><td>Only to the "refresh" endpoint</td></tr>
+        <tr><td>Stored</td><td>Memory / short-lived</td><td>HttpOnly cookie (safer) or secure store</td></tr>
+        <tr><td>Purpose</td><td>Access resources</td><td>Get a new access token</td></tr>
+      </table>
+      <div class="callout">Flow: access token expires → client calls <code>/refresh</code> with the refresh token → server issues a new access token. Refresh tokens can be stored server-side so they're revocable (logout / "log out all devices").</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="sessvtoken">
+      <div class="sec-head"><span class="num">07</span><h2>Session vs Token (JWT)</h2></div>
+      <table>
+        <tr><th></th><th>Session (cookie)</th><th>Token (JWT)</th></tr>
+        <tr><td>State</td><td>Stateful (server stores it)</td><td>Stateless (self-contained)</td></tr>
+        <tr><td>Scales</td><td>Needs shared store (Redis)</td><td>Easily — any server can verify</td></tr>
+        <tr><td>Revocation</td><td>Instant (delete session)</td><td>Hard — valid until expiry (need a blocklist)</td></tr>
+        <tr><td>Storage</td><td>Cookie</td><td>Header / cookie / storage</td></tr>
+        <tr><td>Best for</td><td>Traditional web apps</td><td>APIs, mobile, microservices, SPAs</td></tr>
+      </table>
+    </section>
+
+    <!-- 8 -->
+    <section id="basic">
+      <div class="sec-head"><span class="num">08</span><h2>Basic Auth & API Keys</h2></div>
+      <h3>HTTP Basic Auth</h3>
+      <p>Credentials Base64-encoded in the header on <em>every</em> request. Only safe over HTTPS; no logout. Used for simple internal/server-to-server cases.</p>
+<pre>Authorization: Basic <span class="s">base64(username:password)</span></pre>
+      <h3>API Keys</h3>
+      <p>A single secret string identifying an <em>application</em> (not a user). Common for third-party/service access; should be scoped and rate-limited.</p>
+<pre>GET /api/data
+x-api-key: <span class="s">sk_live_a1b2c3d4...</span></pre>
+      <div class="callout warn">API keys identify the caller but carry no user identity or fine-grained permissions on their own — pair them with scopes and rotation.</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="oauth">
+      <div class="sec-head"><span class="num">09</span><h2>OAuth 2.0</h2></div>
+      <p><strong>OAuth 2.0</strong> is an <em>authorization</em> framework for <strong>delegated access</strong> — letting App A access your data on App B <em>without sharing your password</em> (e.g. "Sign in with Google", or letting an app read your GitHub repos).</p>
+      <table>
+        <tr><th>Role</th><th>Who</th></tr>
+        <tr><td>Resource Owner</td><td>You (the user)</td></tr>
+        <tr><td>Client</td><td>The app requesting access</td></tr>
+        <tr><td>Authorization Server</td><td>Issues tokens (e.g. Google's auth server)</td></tr>
+        <tr><td>Resource Server</td><td>Holds the protected data (the API)</td></tr>
+      </table>
+      <p>The standard <strong>Authorization Code flow</strong> (with PKCE for SPAs/mobile):</p>
+<pre><span class="c">// 1. App redirects user to the provider's consent screen</span>
+<span class="c">// 2. User approves → provider redirects back with a one-time ?code=</span>
+<span class="c">// 3. App exchanges that code (+ client secret) for an access token</span>
+<span class="c">// 4. App calls the API with the access token</span>
+
+GET https://accounts.google.com/o/oauth2/v2/auth
+  ?client_id=...&redirect_uri=...&response_type=code&scope=email profile</pre>
+      <div class="callout">OAuth is about <b>authorization</b> (access to resources via scopes), not proving identity. For login/identity you layer <b>OpenID Connect</b> on top.</div>
+    </section>
+
+    <!-- 10 -->
+    <section id="oidc">
+      <div class="sec-head"><span class="num">10</span><h2>OpenID Connect & SSO</h2></div>
+      <p><strong>OpenID Connect (OIDC)</strong> is an <em>identity</em> layer built on top of OAuth 2.0. It adds an <strong>ID Token</strong> (a JWT) that proves <em>who the user is</em> — this is what powers "Sign in with Google/Apple/GitHub".</p>
+      <p><strong>SSO (Single Sign-On)</strong> lets one login grant access to many apps. Enterprise SSO commonly uses OIDC or <strong>SAML</strong> (an older XML-based standard) via an Identity Provider (Okta, Azure AD).</p>
+      <table>
+        <tr><th>Token</th><th>Answers</th><th>Standard</th></tr>
+        <tr><td>Access Token</td><td>What can the app do?</td><td>OAuth 2.0</td></tr>
+        <tr><td>ID Token</td><td>Who is the user?</td><td>OpenID Connect</td></tr>
+      </table>
+    </section>
+
+    <!-- 11 -->
+    <section id="cookies">
+      <div class="sec-head"><span class="num">11</span><h2>Cookie Security Flags</h2></div>
+      <p>If you store auth in cookies, the flags decide how safe it is.</p>
+      <table>
+        <tr><th>Flag</th><th>Effect</th></tr>
+        <tr><td><code>HttpOnly</code></td><td>JS <b>cannot</b> read the cookie → blocks token theft via XSS</td></tr>
+        <tr><td><code>Secure</code></td><td>Sent only over HTTPS</td></tr>
+        <tr><td><code>SameSite</code></td><td><code>Strict</code>/<code>Lax</code> stop the cookie on cross-site requests → mitigates CSRF</td></tr>
+        <tr><td><code>Max-Age</code> / <code>Expires</code></td><td>Lifetime of the cookie</td></tr>
+      </table>
+<pre>Set-Cookie: sessionId=abc123;
+  HttpOnly; Secure; SameSite=Strict; Max-Age=900; Path=/</pre>
+      <div class="callout good">Best practice for web: keep the token in an <b>HttpOnly + Secure + SameSite</b> cookie rather than <code>localStorage</code> — localStorage is readable by any script, so XSS can exfiltrate it.</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="hashing">
+      <div class="sec-head"><span class="num">12</span><h2>Password Hashing</h2></div>
+      <p><strong>Never store plaintext passwords.</strong> Store a <em>slow, salted hash</em>. A <strong>salt</strong> is random per-user data added before hashing so identical passwords produce different hashes (defeats rainbow tables).</p>
+<pre><span class="k">const</span> bcrypt = <span class="f">require</span>(<span class="s">'bcrypt'</span>);
+
+<span class="c">// on signup — hash before saving (salt is generated & embedded)</span>
+<span class="k">const</span> hash = <span class="k">await</span> bcrypt.<span class="f">hash</span>(password, <span class="n">12</span>); <span class="c">// 12 = cost factor</span>
+
+<span class="c">// on login — compare (never decrypt; hashing is one-way)</span>
+<span class="k">const</span> ok = <span class="k">await</span> bcrypt.<span class="f">compare</span>(password, hash);</pre>
+      <table>
+        <tr><th>Use</th><th>Avoid</th></tr>
+        <tr><td><b>bcrypt</b>, <b>argon2</b>, <b>scrypt</b> (slow, salted, tunable)</td><td>MD5, SHA-1, plain SHA-256 (too fast → brute-forceable)</td></tr>
+      </table>
+      <div class="callout warn">Hashing is one-way and intentionally <em>slow</em> for passwords — that's a feature, making brute-force attacks expensive.</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="threats">
+      <div class="sec-head"><span class="num">13</span><h2>CSRF & XSS</h2></div>
+      <table>
+        <tr><th></th><th>XSS (Cross-Site Scripting)</th><th>CSRF (Cross-Site Request Forgery)</th></tr>
+        <tr><td>What</td><td>Attacker injects/run JS in your page</td><td>Tricks the browser into sending an authenticated request you didn't intend</td></tr>
+        <tr><td>Steals</td><td>Tokens in <code>localStorage</code>, session data</td><td>Rides on your existing cookie</td></tr>
+        <tr><td>Defense</td><td>Escape output, CSP, <code>HttpOnly</code> cookies, sanitize input</td><td><code>SameSite</code> cookies, CSRF tokens, check Origin</td></tr>
+      </table>
+      <div class="callout">Why HttpOnly matters: it doesn't stop XSS from running, but it stops that script from <em>reading your auth cookie</em>, so the session can't be stolen.</div>
+    </section>
+
+    <!-- 14 -->
+    <section id="authz">
+      <div class="sec-head"><span class="num">14</span><h2>Authorization Models (RBAC / ABAC)</h2></div>
+      <table>
+        <tr><th></th><th>RBAC (Role-Based)</th><th>ABAC (Attribute-Based)</th></tr>
+        <tr><td>Decides by</td><td>The user's <b>role</b></td><td><b>Attributes</b> (user, resource, context)</td></tr>
+        <tr><td>Example</td><td><code>admin</code> can delete; <code>user</code> can't</td><td>Editors can edit docs <em>they own</em> during work hours</td></tr>
+        <tr><td>Trade-off</td><td>Simple, coarse-grained</td><td>Flexible, fine-grained, more complex</td></tr>
+      </table>
+<pre><span class="c">// Simple RBAC middleware (Express)</span>
+<span class="k">function</span> <span class="f">requireRole</span>(role) {
+  <span class="k">return</span> (req, res, next) =&gt; {
+    <span class="k">if</span> (req.user?.role !== role) {
+      <span class="k">return</span> res.<span class="f">status</span>(<span class="n">403</span>).<span class="f">json</span>({ error: <span class="s">'Forbidden'</span> });
+    }
+    <span class="f">next</span>();
+  };
+}
+
+app.<span class="f">delete</span>(<span class="s">'/users/:id'</span>, <span class="f">requireRole</span>(<span class="s">'admin'</span>), deleteUser);</pre>
+      <div class="callout">Note the status codes: <b>401 Unauthorized</b> = not authenticated (who are you?); <b>403 Forbidden</b> = authenticated but not allowed (you can't do that).</div>
+    </section>
+
+    <!-- 15 -->
+    <section id="best">
+      <div class="sec-head"><span class="num">15</span><h2>Best Practices</h2></div>
+      <table>
+        <tr><th>Do</th><th>Why</th></tr>
+        <tr><td>Always use HTTPS</td><td>Tokens/cookies travel in plaintext otherwise</td></tr>
+        <tr><td>Hash passwords with bcrypt/argon2 + salt</td><td>Leaks don't expose real passwords</td></tr>
+        <tr><td>Short-lived access tokens + refresh tokens</td><td>Limits blast radius of a stolen token</td></tr>
+        <tr><td>HttpOnly + Secure + SameSite cookies</td><td>Mitigates XSS &amp; CSRF</td></tr>
+        <tr><td>Rate-limit login &amp; add MFA</td><td>Stops brute force &amp; credential stuffing</td></tr>
+        <tr><td>Never log or store tokens/passwords in plaintext</td><td>Avoids accidental exposure</td></tr>
+        <tr><td>Validate &amp; expire tokens server-side</td><td>Enables real revocation/logout</td></tr>
+      </table>
+      <div class="callout good">Interview summary: "Authenticate over HTTPS, store passwords as salted bcrypt hashes, issue short-lived JWT access tokens with refresh tokens, keep them in HttpOnly+SameSite cookies, add MFA and rate limiting, and authorize each action with RBAC/ABAC."</div>
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>Authentication deep dive · part of the SD Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

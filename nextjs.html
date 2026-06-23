@@ -9,12 +9,17 @@
 <body>
 
 <div class="topbar">
-  <div class="brand">FE <span>Notes</span></div>
+  <div class="brand">SD <span>Notes</span></div>
   <nav class="navlinks">
     <a href="index.html">Home</a>
     <a href="javascript.html">JavaScript</a>
     <a href="react.html">React</a>
     <a href="nextjs.html" class="active">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html">Problems</a>
   </nav>
@@ -36,6 +41,7 @@
     <a href="#optimization">10 · Optimization</a>
     <a href="#hydration">11 · Hydration</a>
     <a href="#whyfast">12 · Why faster than React</a>
+    <a href="#storage">13 · localStorage / sessionStorage / Cookies</a>
   </nav>
 
   <main class="content">
@@ -279,6 +285,54 @@ revalidateTag(<span class="s">'products'</span>);       <span class="c">// refre
         <tr><td>Multi-layer caching &amp; CDN edge</td><td>Repeat visits and static routes served instantly</td></tr>
       </table>
       <div class="callout">One-liner: "Next.js renders on the server and ships less JS, so users get content immediately; a React SPA renders everything client-side from one big bundle."</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="storage">
+      <div class="sec-head"><span class="num">13</span><h2>localStorage / sessionStorage / Cookies</h2></div>
+      <p>Three ways to store data in the browser. They differ in <strong>capacity, lifetime, and whether the server sees them</strong>.</p>
+      <table>
+        <tr><th></th><th>localStorage</th><th>sessionStorage</th><th>Cookies</th></tr>
+        <tr><td>Lifetime</td><td>Until manually cleared</td><td>Until the tab closes</td><td>Set expiry (or session)</td></tr>
+        <tr><td>Scope</td><td>Per origin (all tabs)</td><td>Per tab</td><td>Per origin (+ path)</td></tr>
+        <tr><td>Capacity</td><td>~5–10 MB</td><td>~5 MB</td><td>~4 KB</td></tr>
+        <tr><td>Sent to server?</td><td>❌ No</td><td>❌ No</td><td>✅ On every request</td></tr>
+        <tr><td>Accessible by JS</td><td>✅</td><td>✅</td><td>✅ unless <code>HttpOnly</code></td></tr>
+      </table>
+<pre><span class="c">// localStorage — persists across sessions (strings only)</span>
+localStorage.<span class="f">setItem</span>(<span class="s">'theme'</span>, <span class="s">'dark'</span>);
+localStorage.<span class="f">getItem</span>(<span class="s">'theme'</span>);            <span class="c">// 'dark'</span>
+localStorage.<span class="f">setItem</span>(<span class="s">'user'</span>, <span class="f">JSON</span>.<span class="f">stringify</span>(obj)); <span class="c">// objects → JSON</span>
+localStorage.<span class="f">removeItem</span>(<span class="s">'theme'</span>);
+
+<span class="c">// sessionStorage — same API, cleared when the tab closes</span>
+sessionStorage.<span class="f">setItem</span>(<span class="s">'step'</span>, <span class="s">'2'</span>);
+
+<span class="c">// cookies — small, auto-sent to the server</span>
+document.cookie = <span class="s">"token=abc; Max-Age=3600; Secure; SameSite=Strict"</span>;</pre>
+      <h3>The Next.js gotcha — they're client-only</h3>
+      <p><code>localStorage</code>/<code>sessionStorage</code>/<code>document</code> live on <code>window</code>, which <strong>doesn't exist on the server</strong>. Touching them in a Server Component or during SSR throws <code>"localStorage is not defined"</code>. Use them only in Client Components, inside effects/handlers.</p>
+<pre><span class="s">'use client'</span>;
+<span class="k">import</span> { useState, useEffect } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="f">ThemeToggle</span>() {
+  <span class="k">const</span> [theme, setTheme] = <span class="f">useState</span>(<span class="s">'light'</span>);
+
+  <span class="c">// ✅ read after mount — window exists in the browser only</span>
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> saved = localStorage.<span class="f">getItem</span>(<span class="s">'theme'</span>);
+    <span class="k">if</span> (saved) <span class="f">setTheme</span>(saved);
+  }, []);
+
+  <span class="k">const</span> toggle = () =&gt; {
+    <span class="k">const</span> next = theme === <span class="s">'light'</span> ? <span class="s">'dark'</span> : <span class="s">'light'</span>;
+    <span class="f">setTheme</span>(next);
+    localStorage.<span class="f">setItem</span>(<span class="s">'theme'</span>, next);
+  };
+  <span class="k">return</span> &lt;button onClick={toggle}&gt;{theme}&lt;/button&gt;;
+}</pre>
+      <div class="callout warn">For <b>auth</b>, prefer <code>HttpOnly</code> cookies over <code>localStorage</code> — JS can't read them, so XSS can't steal the token, and the server (middleware, Server Components) can read them on each request. localStorage is invisible to the server and exposed to any script.</div>
+      <div class="callout">In Next.js, read cookies on the server with <code>cookies()</code> from <code>next/headers</code>; in <code>middleware.ts</code> use <code>request.cookies</code>. See <a href="auth.html#cookies">Auth → Cookie Security Flags</a>.</div>
     </section>
 
     <div id="noresult">No topics match your filter.</div>

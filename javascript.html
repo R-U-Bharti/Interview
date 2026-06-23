@@ -9,12 +9,17 @@
 <body>
 
 <div class="topbar">
-  <div class="brand">FE <span>Notes</span></div>
+  <div class="brand">SD <span>Notes</span></div>
   <nav class="navlinks">
     <a href="index.html">Home</a>
     <a href="javascript.html" class="active">JavaScript</a>
     <a href="react.html">React</a>
     <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html">Problems</a>
   </nav>
@@ -42,6 +47,8 @@
     <a href="#arrays">16 · Array Methods</a>
     <a href="#es6">17 · ES6+ Features</a>
     <a href="#copy">18 · Shallow vs Deep Copy</a>
+    <a href="#propagation">19 · Event Bubbling &amp; Propagation</a>
+    <a href="#cba">20 · call / bind / apply</a>
   </nav>
 
   <main class="content">
@@ -229,6 +236,66 @@ obj.<span class="f">regular</span>(); <span class="c">// 'API'</span>
       <div class="sec-head"><span class="num">10</span><h2>Event Loop</h2></div>
       <p>JavaScript is single-threaded, yet handles async work without blocking. The <strong>event loop</strong> is the coordinator: it constantly asks <em>"is the call stack empty?"</em> — and if so, moves the next queued task onto the stack to run.</p>
       <p>The pieces working together: the <strong>Call Stack</strong> (runs code), <strong>Web APIs</strong> (timers, fetch, DOM events run outside the engine), the <strong>Callback/Task Queue</strong> and <strong>Microtask Queue</strong> (hold completed callbacks), and the <strong>Event Loop</strong> (the dispatcher).</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 720 380" role="img" aria-label="Event loop workflow diagram" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/>
+            </marker>
+            <marker id="arrow2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L7,3 L0,6 Z" fill="#c4b5fd"/>
+            </marker>
+          </defs>
+
+          <!-- Call Stack -->
+          <rect x="30" y="40" width="190" height="170" rx="10" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+          <text x="125" y="64" text-anchor="middle" fill="#7dd3fc" font-size="14" font-weight="700" font-family="monospace">Call Stack</text>
+          <text x="125" y="84" text-anchor="middle" fill="#6b7686" font-size="10.5" font-family="monospace">(LIFO · runs code)</text>
+          <rect x="55" y="150" width="140" height="26" rx="4" fill="#0b0e13" stroke="#262d38"/>
+          <text x="125" y="167" text-anchor="middle" fill="#e8ed94" font-size="11" font-family="monospace">main()</text>
+          <rect x="55" y="120" width="140" height="26" rx="4" fill="#0b0e13" stroke="#262d38"/>
+          <text x="125" y="137" text-anchor="middle" fill="#e8ed94" font-size="11" font-family="monospace">foo()</text>
+
+          <!-- Web APIs -->
+          <rect x="500" y="40" width="190" height="120" rx="10" fill="#1c222b" stroke="#fcd34d" stroke-width="1.5"/>
+          <text x="595" y="64" text-anchor="middle" fill="#fcd34d" font-size="14" font-weight="700" font-family="monospace">Web APIs</text>
+          <text x="595" y="86" text-anchor="middle" fill="#a8b3c2" font-size="10.5" font-family="monospace">setTimeout</text>
+          <text x="595" y="104" text-anchor="middle" fill="#a8b3c2" font-size="10.5" font-family="monospace">fetch / DOM events</text>
+          <text x="595" y="122" text-anchor="middle" fill="#6b7686" font-size="10" font-family="monospace">(run outside engine)</text>
+
+          <!-- Microtask Queue -->
+          <rect x="430" y="215" width="260" height="55" rx="10" fill="#1c222b" stroke="#c4b5fd" stroke-width="1.5"/>
+          <text x="560" y="237" text-anchor="middle" fill="#c4b5fd" font-size="12.5" font-weight="700" font-family="monospace">Microtask Queue</text>
+          <text x="560" y="256" text-anchor="middle" fill="#6b7686" font-size="10" font-family="monospace">Promise .then · await  (high priority)</text>
+
+          <!-- Callback / Macrotask Queue -->
+          <rect x="430" y="290" width="260" height="55" rx="10" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+          <text x="560" y="312" text-anchor="middle" fill="#86efac" font-size="12.5" font-weight="700" font-family="monospace">Callback Queue</text>
+          <text x="560" y="331" text-anchor="middle" fill="#6b7686" font-size="10" font-family="monospace">setTimeout · I/O  (macrotasks)</text>
+
+          <!-- Event Loop -->
+          <circle cx="125" cy="300" r="58" fill="#161a21" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text x="125" y="296" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700" font-family="monospace">Event</text>
+          <text x="125" y="313" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700" font-family="monospace">Loop</text>
+
+          <!-- arrows -->
+          <!-- stack offloads async to web apis -->
+          <path d="M225 90 H495" fill="none" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arrow)"/>
+          <text x="360" y="80" text-anchor="middle" fill="#a8b3c2" font-size="10" font-family="monospace">async task offloaded</text>
+          <!-- web apis push callbacks to queues -->
+          <path d="M560 160 V210" fill="none" stroke="#fcd34d" stroke-width="1.6" marker-end="url(#arrow)"/>
+          <text x="610" y="190" text-anchor="middle" fill="#a8b3c2" font-size="10" font-family="monospace">callback ready</text>
+          <!-- queues to event loop -->
+          <path d="M430 242 C300 250 200 250 175 280" fill="none" stroke="#c4b5fd" stroke-width="1.6" marker-end="url(#arrow2)"/>
+          <path d="M430 318 C310 330 210 335 180 332" fill="none" stroke="#86efac" stroke-width="1.6" marker-end="url(#arrow)"/>
+          <!-- event loop pushes onto empty stack -->
+          <path d="M125 242 V215" fill="none" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arrow)"/>
+          <text x="125" y="232" text-anchor="middle" fill="#a8b3c2" font-size="10" font-family="monospace">if stack empty →</text>
+        </svg>
+        <figcaption>The loop checks: <b>is the Call Stack empty?</b> If so, it drains the entire <b>Microtask Queue</b> first, then takes one task from the <b>Callback Queue</b> — and pushes it onto the stack to run.</figcaption>
+      </figure>
+
 <pre><span class="f">console</span>.<span class="f">log</span>(<span class="s">'start'</span>);
 <span class="f">setTimeout</span>(() =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'timeout'</span>), <span class="n">0</span>); <span class="c">// → Web API → task queue</span>
 <span class="f">console</span>.<span class="f">log</span>(<span class="s">'end'</span>);
@@ -418,6 +485,131 @@ deep.nested.count = <span class="n">5</span>;
         <tr><td>Lodash <code>cloneDeep</code></td><td>Deep</td><td>Most robust; external dependency</td></tr>
       </table>
       <div class="callout">Interview line: "Spread is a shallow copy — that's why mutating a nested object inside copied React state can still corrupt the source, and why you spread at every level you change."</div>
+    </section>
+
+    <!-- 19 -->
+    <section id="propagation">
+      <div class="sec-head"><span class="num">19</span><h2>Event Bubbling &amp; Event Propagation</h2></div>
+      <p><strong>Event propagation</strong> is the order in which an event travels through the DOM when something happens (e.g. a click). It runs in <strong>three phases</strong>:</p>
+      <table>
+        <tr><th>Phase</th><th>Direction</th><th>What happens</th></tr>
+        <tr><td><b>1. Capturing</b></td><td>Top → target</td><td>Event descends from <code>window</code> down toward the element.</td></tr>
+        <tr><td><b>2. Target</b></td><td>At the element</td><td>The event reaches the actual element clicked.</td></tr>
+        <tr><td><b>3. Bubbling</b></td><td>Target → top</td><td>Event rises back up through the ancestors (the default).</td></tr>
+      </table>
+      <h3>Event Bubbling</h3>
+      <p><strong>Bubbling</strong> means a handler on a parent also fires when a child is clicked, because the event "bubbles up" the tree. <code>addEventListener</code> listens in the bubbling phase <em>by default</em>.</p>
+      <p class="codetitle">HTML</p>
+<pre><span class="k">&lt;<span class="f">div</span></span> <span class="n">id</span>=<span class="s">"parent"</span><span class="k">&gt;</span>
+  <span class="k">&lt;<span class="f">button</span></span> <span class="n">id</span>=<span class="s">"child"</span><span class="k">&gt;</span>Click<span class="k">&lt;/<span class="f">button</span>&gt;</span>
+<span class="k">&lt;/<span class="f">div</span>&gt;</span></pre>
+      <p class="codetitle">JavaScript</p>
+<pre><span class="f">document</span>.<span class="f">getElementById</span>(<span class="s">"parent"</span>).<span class="f">addEventListener</span>(<span class="s">"click"</span>, () =&gt; {
+  <span class="f">console</span>.<span class="f">log</span>(<span class="s">"Parent"</span>);
+});
+
+<span class="f">document</span>.<span class="f">getElementById</span>(<span class="s">"child"</span>).<span class="f">addEventListener</span>(<span class="s">"click"</span>, () =&gt; {
+  <span class="f">console</span>.<span class="f">log</span>(<span class="s">"Child"</span>);
+});</pre>
+      <p class="codetitle">Output (click the button)</p>
+<pre>Child
+Parent</pre>
+      <p>The event fires on the <code>child</code> first, then <strong>bubbles up</strong> to the <code>parent</code>.</p>
+
+      <h3>Stopping propagation</h3>
+<pre><span class="f">child</span>.<span class="f">addEventListener</span>(<span class="s">"click"</span>, (e) =&gt; {
+  e.<span class="f">stopPropagation</span>();      <span class="c">// stops the event going further up → "Parent" won't log</span>
+  e.<span class="f">preventDefault</span>();       <span class="c">// stops the browser's default action (e.g. link/form)</span>
+});</pre>
+
+      <h3>Event Delegation</h3>
+      <p>The killer use-case of bubbling. Instead of a listener on every child, attach <em>one</em> to the parent and read <code>event.target</code>. Works for dynamically added elements too.</p>
+      <p class="codetitle">Instead of</p>
+<pre>btn1.<span class="f">addEventListener</span>(<span class="s">"click"</span>, handler);
+btn2.<span class="f">addEventListener</span>(<span class="s">"click"</span>, handler);
+btn3.<span class="f">addEventListener</span>(<span class="s">"click"</span>, handler);</pre>
+      <p class="codetitle">Use one listener — HTML</p>
+<pre><span class="k">&lt;<span class="f">ul</span></span> <span class="n">id</span>=<span class="s">"list"</span><span class="k">&gt;</span>
+  <span class="k">&lt;<span class="f">li</span>&gt;</span>Apple<span class="k">&lt;/<span class="f">li</span>&gt;</span>
+  <span class="k">&lt;<span class="f">li</span>&gt;</span>Mango<span class="k">&lt;/<span class="f">li</span>&gt;</span>
+  <span class="k">&lt;<span class="f">li</span>&gt;</span>Orange<span class="k">&lt;/<span class="f">li</span>&gt;</span>
+<span class="k">&lt;/<span class="f">ul</span>&gt;</span></pre>
+      <p class="codetitle">JavaScript</p>
+<pre><span class="f">document</span>.<span class="f">getElementById</span>(<span class="s">"list"</span>).<span class="f">addEventListener</span>(<span class="s">"click"</span>, (event) =&gt; {
+  <span class="f">console</span>.<span class="f">log</span>(event.target.innerText);
+});</pre>
+      <p class="codetitle">Output — clicking any &lt;li&gt;</p>
+<pre>Apple      <span class="c">// or "Mango", or "Orange" — whichever was clicked</span></pre>
+
+      <h3>Event Capturing</h3>
+      <p>Pass <code>true</code> (or <code>{ capture: true }</code>) as the third argument to listen during the <strong>capturing</strong> phase instead — now ancestors fire <em>before</em> the target, top-down.</p>
+      <p class="codetitle">JavaScript</p>
+<pre><span class="f">document</span>.<span class="f">getElementById</span>(<span class="s">"parent"</span>).<span class="f">addEventListener</span>(
+  <span class="s">"click"</span>,
+  () =&gt; {
+    <span class="f">console</span>.<span class="f">log</span>(<span class="s">"Parent"</span>);
+  },
+  <span class="k">true</span>
+);
+
+<span class="f">document</span>.<span class="f">getElementById</span>(<span class="s">"child"</span>).<span class="f">addEventListener</span>(
+  <span class="s">"click"</span>,
+  () =&gt; {
+    <span class="f">console</span>.<span class="f">log</span>(<span class="s">"Child"</span>);
+  },
+  <span class="k">true</span>
+);</pre>
+      <p class="codetitle">Output (click the button)</p>
+<pre>Parent
+Child</pre>
+      <p>With capturing, the order <strong>reverses</strong> — the <code>parent</code> fires before the <code>child</code>.</p>
+
+      <div class="callout">Interview line: "Events flow down in the capturing phase, hit the target, then bubble back up. Bubbling enables event delegation — one parent listener handles many children, including ones added dynamically."</div>
+    </section>
+
+    <!-- 20 -->
+    <section id="cba">
+      <div class="sec-head"><span class="num">20</span><h2>call / bind / apply</h2></div>
+      <p>All three let you set <code>this</code> explicitly when invoking a function. The difference is <em>when</em> they run and <em>how</em> they take arguments.</p>
+      <table>
+        <tr><th>Method</th><th>Invokes now?</th><th>Arguments</th></tr>
+        <tr><td><code>call</code></td><td>✅ immediately</td><td>Comma-separated list: <code>fn.call(ctx, a, b)</code></td></tr>
+        <tr><td><code>apply</code></td><td>✅ immediately</td><td>Single array: <code>fn.apply(ctx, [a, b])</code></td></tr>
+        <tr><td><code>bind</code></td><td>❌ returns a new function</td><td>Comma-separated list (pre-set): <code>fn.bind(ctx, a)</code></td></tr>
+      </table>
+<pre><span class="k">function</span> <span class="f">greet</span>(greeting, punctuation) {
+  <span class="k">return</span> <span class="s">`</span>${greeting}<span class="s">, </span>${<span class="k">this</span>.name}${punctuation}<span class="s">`</span>;
+}
+<span class="k">const</span> person = { name: <span class="s">'Ada'</span> };
+
+<span class="c">// call — pass args one by one, runs immediately</span>
+<span class="f">greet</span>.<span class="f">call</span>(person, <span class="s">'Hello'</span>, <span class="s">'!'</span>);    <span class="c">// "Hello, Ada!"</span>
+
+<span class="c">// apply — same, but args come as an array</span>
+<span class="f">greet</span>.<span class="f">apply</span>(person, [<span class="s">'Hi'</span>, <span class="s">'.'</span>]);     <span class="c">// "Hi, Ada."</span>
+
+<span class="c">// bind — returns a new function with `this` (and optionally args) locked in</span>
+<span class="k">const</span> greetAda = <span class="f">greet</span>.<span class="f">bind</span>(person, <span class="s">'Hey'</span>);
+<span class="f">greetAda</span>(<span class="s">'?'</span>);                       <span class="c">// "Hey, Ada?"  — called later</span></pre>
+      <h3>Mnemonic</h3>
+      <p><b>C</b>all = <b>C</b>ommas · <b>A</b>pply = <b>A</b>rray · <b>B</b>ind = <b>B</b>ound for later.</p>
+      <h3>Common real-world uses</h3>
+<pre><span class="c">// 1. apply to spread an array as arguments (pre-ES6 Math.max)</span>
+<span class="f">Math</span>.<span class="f">max</span>.<span class="f">apply</span>(<span class="k">null</span>, [<span class="n">3</span>, <span class="n">7</span>, <span class="n">2</span>]);   <span class="c">// 7   (today: Math.max(...arr))</span>
+
+<span class="c">// 2. bind to preserve `this` in a callback / event handler</span>
+<span class="k">class</span> <span class="f">Button</span> {
+  <span class="f">constructor</span>() { <span class="k">this</span>.label = <span class="s">'OK'</span>; }
+  <span class="f">handleClick</span>() { <span class="f">console</span>.<span class="f">log</span>(<span class="k">this</span>.label); }
+}
+<span class="k">const</span> btn = <span class="k">new</span> <span class="f">Button</span>();
+el.<span class="f">addEventListener</span>(<span class="s">'click'</span>, btn.handleClick.<span class="f">bind</span>(btn)); <span class="c">// without bind, `this` is the element</span>
+
+<span class="c">// 3. borrow methods — treat an array-like as an array</span>
+<span class="k">function</span> <span class="f">list</span>() {
+  <span class="k">return</span> <span class="f">Array</span>.<span class="f">prototype</span>.<span class="f">slice</span>.<span class="f">call</span>(arguments); <span class="c">// arguments → real array</span>
+}</pre>
+      <div class="callout warn">Arrow functions ignore <code>call/apply/bind</code> for <code>this</code> — they always use their lexical <code>this</code>. Only the passed arguments take effect.</div>
     </section>
 
     <div id="noresult">No topics match your filter.</div>

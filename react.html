@@ -9,12 +9,17 @@
 <body>
 
 <div class="topbar">
-  <div class="brand">FE <span>Notes</span></div>
+  <div class="brand">SD <span>Notes</span></div>
   <nav class="navlinks">
     <a href="index.html">Home</a>
     <a href="javascript.html">JavaScript</a>
     <a href="react.html" class="active">React</a>
     <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html">Problems</a>
   </nav>
@@ -47,6 +52,7 @@
     <a href="#forms">21 · Forms</a>
     <a href="#perf">22 · Performance</a>
     <a href="#advanced">23 · Advanced Patterns</a>
+    <a href="#microfrontend">24 · Microfrontends</a>
   </nav>
 
   <main class="content">
@@ -464,6 +470,61 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
 <pre>&lt;Suspense fallback={&lt;Loading /&gt;}&gt;
   &lt;LazyComponent /&gt;   <span class="c">// shows fallback while children load</span>
 &lt;/Suspense&gt;</pre>
+    </section>
+
+    <!-- 24 -->
+    <section id="microfrontend">
+      <div class="sec-head"><span class="num">24</span><h2>Microfrontends</h2></div>
+      <p><strong>Microfrontends</strong> extend the microservices idea to the frontend: a large app is split into <em>independent, separately deployable</em> pieces, each owned by a different team, then composed into one experience. The opposite is a single <span class="term">monolithic SPA</span>.</p>
+      <table>
+        <tr><th>Benefit</th><th>Trade-off</th></tr>
+        <tr><td>Independent deploys per team</td><td>Operational &amp; integration complexity</td></tr>
+        <tr><td>Tech-stack freedom per app</td><td>Risk of duplicated deps → larger total bundle</td></tr>
+        <tr><td>Fault isolation, parallel teams</td><td>Shared state/auth/styling is harder</td></tr>
+      </table>
+      <h3>Integration approaches</h3>
+      <table>
+        <tr><th>Approach</th><th>How</th></tr>
+        <tr><td><b>Module Federation</b> (Webpack 5 / Vite)</td><td>Apps load each other's code at <em>runtime</em> — the modern standard</td></tr>
+        <tr><td>Build-time (npm packages)</td><td>Each MFE published as a package, composed at build</td></tr>
+        <tr><td>iframes</td><td>Strong isolation, poor UX/integration</td></tr>
+        <tr><td>Web Components</td><td>Framework-agnostic custom elements</td></tr>
+        <tr><td>Server-side composition</td><td>Edge/SSR stitches fragments (e.g. Next.js Multi-Zones)</td></tr>
+      </table>
+      <h3>Module Federation — runtime sharing</h3>
+<pre><span class="c">// HOST app — webpack.config.js</span>
+<span class="k">new</span> <span class="f">ModuleFederationPlugin</span>({
+  name: <span class="s">'host'</span>,
+  remotes: {
+    cart: <span class="s">'cart@https://cart.app/remoteEntry.js'</span>, <span class="c">// load remote at runtime</span>
+  },
+  shared: [<span class="s">'react'</span>, <span class="s">'react-dom'</span>],   <span class="c">// share singletons → avoid duplicates</span>
+});
+
+<span class="c">// consume the remote component, lazily</span>
+<span class="k">const</span> Cart = <span class="f">lazy</span>(() =&gt; <span class="f">import</span>(<span class="s">'cart/Cart'</span>));</pre>
+      <h3>Monorepo tooling — Turborepo & Nx</h3>
+      <p>Microfrontends (and shared UI/util packages) are usually developed in a <strong>monorepo</strong>. <strong>Turborepo</strong> and <strong>Nx</strong> manage many apps/packages in one repo with fast, cached, parallel builds.</p>
+      <table>
+        <tr><th></th><th>Turborepo</th><th>Nx</th></tr>
+        <tr><td>Focus</td><td>Lightweight task runner + remote caching</td><td>Full toolkit: generators, dep graph, plugins</td></tr>
+        <tr><td>Strength</td><td>Simple to adopt, fast, by Vercel</td><td>Powerful for large orgs, rich tooling</td></tr>
+        <tr><td>Caches</td><td>Task outputs (local + remote)</td><td>Computation cache + affected-only builds</td></tr>
+      </table>
+<pre><span class="c"># typical monorepo layout</span>
+apps/
+├─ shell/      <span class="c"># host app</span>
+├─ cart/       <span class="c"># microfrontend</span>
+└─ checkout/   <span class="c"># microfrontend</span>
+packages/
+└─ ui/         <span class="c"># shared component library</span>
+
+<span class="c"># Turborepo — build only what changed, in parallel, cached</span>
+turbo run build --filter=cart
+
+<span class="c"># Nx — run a target; rebuilds only affected projects</span>
+nx affected -t build</pre>
+      <div class="callout">Interview line: "Microfrontends split a UI into independently deployable apps — typically composed at runtime with Module Federation and developed in a Turborepo/Nx monorepo. Worth it for large multi-team products; overkill for a small app, where the duplicate-dependency and coordination cost outweighs the benefit."</div>
     </section>
 
     <div id="noresult">No topics match your filter.</div>
