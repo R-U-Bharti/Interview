@@ -78,7 +78,8 @@
         <tr><td><b>libuv</b></td><td>C library that provides the <b>event loop</b> + a <b>thread pool</b> (default 4 threads) for async I/O, file system, DNS.</td></tr>
         <tr><td><b>Node APIs / bindings</b></td><td>C++ bindings + JS core modules (<code>fs</code>, <code>http</code>, <code>crypto</code>…) that connect your JS to libuv/OS.</td></tr>
       </table>
-      <div class="callout warn">The "single thread" is the one running <em>your JavaScript</em>. Heavy I/O (file reads, crypto, DNS) is handled by libuv's thread pool in the background — that's how Node stays non-blocking.</div>
+      <div class="callout warn">The "single thread" is the one running <em>your JavaScript</em>. Heavy I/O (file reads, crypto, <code>dns.lookup</code>) is handled by libuv's thread pool in the background — that's how Node stays non-blocking.</div>
+      <div class="callout">Senior nuance: the thread pool defaults to <b>4</b> threads (tune with <code>UV_THREADPOOL_SIZE</code>) and is used only by <code>fs</code>, DNS, and some crypto. <b>Network I/O does NOT use the pool</b> — it uses the OS's async primitives (epoll/kqueue/IOCP) directly.</div>
     </section>
 
     <!-- 3 -->
@@ -162,6 +163,7 @@
 <span class="c">// 1: sync → 2: nextTick → 3: promise → 4/5 (timer/immediate)</span>
 <span class="c">// nextTick beats Promises; both beat the timer & check phases</span></pre>
       <div class="callout">Order of microtasks each tick: <b>nextTick queue → Promise (then) queue</b>, then the loop moves to its next phase.</div>
+      <div class="callout warn">Classic gotcha: <code>setTimeout(…, 0)</code> vs <code>setImmediate</code> order is <b>non-deterministic from the main module</b> (depends on how fast the loop reaches the timers phase). But <b>inside an I/O callback</b> it's deterministic — <code>setImmediate</code> always fires first, because the loop is already past timers and hits the check phase next.</div>
     </section>
 
     <!-- 5 -->
@@ -309,15 +311,39 @@ emitter.<span class="f">emit</span>(<span class="s">'order'</span>, <span class=
         <tr><td>Duplex</td><td>TCP socket (read + write)</td></tr>
         <tr><td>Transform</td><td>zlib gzip, crypto cipher (modify while passing)</td></tr>
       </table>
-<pre><span class="k">const</span> fs = <span class="f">require</span>(<span class="s">'fs'</span>);
+<pre><span class="k">const</span> { pipeline } = <span class="f">require</span>(<span class="s">'stream/promises'</span>);
+<span class="k">const</span> fs = <span class="f">require</span>(<span class="s">'fs'</span>);
 
-<span class="c">// Copy a huge file with constant memory using pipe()</span>
-<span class="k">const</span> read  = fs.<span class="f">createReadStream</span>(<span class="s">'big.mp4'</span>);
-<span class="k">const</span> write = fs.<span class="f">createWriteStream</span>(<span class="s">'copy.mp4'</span>);
-read.<span class="f">pipe</span>(write);  <span class="c">// handles backpressure automatically</span>
-
-read.<span class="f">on</span>(<span class="s">'data'</span>, (chunk) =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">`Got </span>${chunk.length}<span class="s"> bytes`</span>));
-read.<span class="f">on</span>(<span class="s">'end'</span>, () =&gt; <span class="f">console</span>.<span class="f">log</span>(<span class="s">'done'</span>));</pre>
+<span class="c">// pipeline() = pipe() but forwards errors and auto-closes streams</span>
+<span class="k">await</span> <span class="f">pipeline</span>(
+  fs.<span class="f">createReadStream</span>(<span class="s">'big.mp4'</span>),
+  fs.<span class="f">createWriteStream</span>(<span class="s">'copy.mp4'</span>)
+);
+<span class="c">// Prefer pipeline over read.pipe(write) — .pipe() does NOT forward errors</span></pre>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 150" role="img" aria-label="Stream backpressure between readable and writable" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="sp" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+            <marker id="sp2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#fca5a5"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <rect x="20" y="50" width="120" height="44" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="80" y="70" fill="#7dd3fc" font-weight="700">Readable</text>
+            <text x="80" y="86" fill="#6b7686" font-size="9">reads chunks</text>
+            <rect x="230" y="50" width="100" height="44" rx="8" fill="#0b0e13" stroke="#fcd34d"/>
+            <text x="280" y="70" fill="#fcd34d" font-size="10">buffer</text>
+            <text x="280" y="86" fill="#6b7686" font-size="9">highWaterMark</text>
+            <rect x="420" y="50" width="120" height="44" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="480" y="70" fill="#86efac" font-weight="700">Writable</text>
+            <text x="480" y="86" fill="#6b7686" font-size="9">slower (disk)</text>
+            <path d="M140 64 H228" stroke="#7dd3fc" stroke-width="1.5" fill="none" marker-end="url(#sp)"/>
+            <path d="M330 64 H418" stroke="#7dd3fc" stroke-width="1.5" fill="none" marker-end="url(#sp)"/>
+            <path d="M418 116 H142" stroke="#fca5a5" stroke-width="1.5" fill="none" marker-end="url(#sp2)"/>
+            <text x="280" y="132" fill="#fca5a5" font-size="9.5">backpressure: when buffer is full, writable signals "pause" → readable slows</text>
+          </g>
+        </svg>
+        <figcaption><b>Backpressure</b> is the writable telling the readable to slow down when its buffer (<code>highWaterMark</code>) fills — so a fast source can't overwhelm a slow sink. <code>pipe()</code>/<code>pipeline()</code> wire this up automatically.</figcaption>
+      </figure>
       <div class="callout good">Use streams to serve/transform large payloads — you never hold the whole file in RAM, and the client starts receiving data immediately.</div>
     </section>
 
@@ -475,10 +501,13 @@ app.<span class="f">use</span>((err, req, res, next) =&gt; {
 <span class="k">if</span> (cluster.isPrimary) {
   <span class="c">// fork one worker per CPU core</span>
   os.<span class="f">cpus</span>().<span class="f">forEach</span>(() =&gt; cluster.<span class="f">fork</span>());
+  <span class="c">// respawn crashed workers — automatic fault tolerance</span>
+  cluster.<span class="f">on</span>(<span class="s">'exit'</span>, () =&gt; cluster.<span class="f">fork</span>());
 } <span class="k">else</span> {
   <span class="f">require</span>(<span class="s">'http'</span>).<span class="f">createServer</span>((req, res) =&gt; res.<span class="f">end</span>(<span class="s">'hi'</span>))
     .<span class="f">listen</span>(<span class="n">3000</span>);  <span class="c">// each worker shares the port</span>
 }</pre>
+      <div class="callout">The respawn-on-exit is the main operational win — automatic recovery from a crashed worker, not just using all cores. In production this is usually handled for you by <b>PM2</b> or a container orchestrator.</div>
       <div class="callout">Interview line: "For CPU-bound work, offload to worker threads so the main event loop stays responsive. For scaling I/O throughput across cores, use the cluster module (or run multiple instances behind a load balancer / PM2)."</div>
     </section>
 

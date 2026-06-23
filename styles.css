@@ -7,6 +7,24 @@
   --mono:"SF Mono",ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
+
+::-webkit-scrollbar-track {
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--line);
+  border: 3px solid transparent;
+  border-radius: 9px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar {
+  background: rgba(0, 0, 0, 0);
+  width: 8px;
+  height: 9px;
+}
+
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
@@ -38,8 +56,6 @@ a:hover{text-decoration:underline}
   border-right:1px solid var(--line);font-size:13px}
 .toc a{display:block;color:var(--ink-faint);padding:4px 9px;border-radius:6px;line-height:1.4}
 .toc a:hover{color:var(--ink);background:var(--panel-2);text-decoration:none}
-.toc::-webkit-scrollbar{width:8px}
-.toc::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 
 .content{flex:1;min-width:0;padding:30px 40px 140px;max-width:880px}
 .pagehead{margin-bottom:30px}

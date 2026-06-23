@@ -79,12 +79,42 @@
         <tr><td>Update cost</td><td>High (reflow/repaint)</td><td>Cheap (in memory)</td></tr>
         <tr><td>Updates</td><td>Immediate, one by one</td><td>Diffed &amp; batched</td></tr>
       </table>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 190" role="img" aria-label="Virtual DOM diffing produces a minimal patch" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="vd" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#c4b5fd"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="10.5" text-anchor="middle">
+            <text x="90" y="18" fill="#6b7686">Previous VDOM</text>
+            <circle cx="90" cy="42" r="14" fill="#1c222b" stroke="#7dd3fc"/><text x="90" y="46" fill="#7dd3fc">ul</text>
+            <circle cx="55" cy="92" r="14" fill="#1c222b" stroke="#7dd3fc"/><text x="55" y="96" fill="#7dd3fc">li</text>
+            <circle cx="125" cy="92" r="14" fill="#1c222b" stroke="#7dd3fc"/><text x="125" y="96" fill="#7dd3fc">li</text>
+            <text x="55" y="120" fill="#6b7686" font-size="9">"A"</text><text x="125" y="120" fill="#6b7686" font-size="9">"B"</text>
+            <path d="M80 52 L62 80 M100 52 L118 80" stroke="#7dd3fc" fill="none"/>
+
+            <text x="270" y="18" fill="#6b7686">New VDOM</text>
+            <circle cx="270" cy="42" r="14" fill="#1c222b" stroke="#7dd3fc"/><text x="270" y="46" fill="#7dd3fc">ul</text>
+            <circle cx="235" cy="92" r="14" fill="#1c222b" stroke="#7dd3fc"/><text x="235" y="96" fill="#7dd3fc">li</text>
+            <circle cx="305" cy="92" r="14" fill="#1c222b" stroke="#fca5a5" stroke-width="2"/><text x="305" y="96" fill="#fca5a5">li</text>
+            <text x="235" y="120" fill="#6b7686" font-size="9">"A"</text><text x="305" y="120" fill="#fca5a5" font-size="9">"C"</text>
+            <path d="M260 52 L242 80 M280 52 L298 80" stroke="#7dd3fc" fill="none"/>
+
+            <path d="M325 70 H435" stroke="#c4b5fd" stroke-width="1.5" fill="none" marker-end="url(#vd)"/>
+            <text x="380" y="62" fill="#a8b3c2" font-size="9.5">diff</text>
+            <rect x="440" y="48" width="110" height="46" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/>
+            <text x="495" y="68" fill="#86efac" font-size="10">1 patch:</text>
+            <text x="495" y="84" fill="#86efac" font-size="9.5">li[1].text = "C"</text>
+            <text x="280" y="160" fill="#6b7686" font-size="10">Only the changed node is touched in the Real DOM — not the whole list.</text>
+          </g>
+        </svg>
+        <figcaption>React diffs the new tree against the previous one and applies the <b>minimal patch</b> — same-type nodes are updated in place; a different type tears down the subtree.</figcaption>
+      </figure>
     </section>
 
     <!-- 2 -->
     <section id="reconcile">
       <div class="sec-head"><span class="num">02</span><h2>Reconciliation &amp; Diffing Algorithm</h2></div>
-      <p><strong>Reconciliation</strong> is the process React uses to figure out what changed between two renders and update the DOM accordingly. The <strong>diffing algorithm</strong> is the heuristic that makes it fast — roughly <span class="term">O(n)</span> instead of the O(n³) of a full tree comparison.</p>
+      <p><strong>Reconciliation</strong> is the process React uses to figure out what changed between two renders and update the DOM accordingly. The optimal tree-diff is <span class="term">O(n³)</span>; React's <strong>diffing algorithm</strong> gets it to <span class="term">O(n)</span> using two heuristics: <em>elements of different types produce different trees</em> (so it never diffs across them — it tears the old subtree down), and <em>keys</em> mark which children are stable across renders. It never tries to match nodes at different depths.</p>
       <p>It relies on two assumptions:</p>
       <table>
         <tr><th>Rule</th><th>Behavior</th></tr>
@@ -102,7 +132,7 @@
     <!-- 3 -->
     <section id="fiber">
       <div class="sec-head"><span class="num">03</span><h2>React Fiber</h2></div>
-      <p><strong>Fiber</strong> is React's reconciliation engine (since React 16). It rewrote rendering so that work is split into small <em>units of work</em> that can be <span class="term">paused, resumed, reprioritized, or aborted</span>.</p>
+      <p><strong>Fiber</strong> is React's reconciliation engine (since React 16). A <em>fiber</em> is a plain JS object representing one unit of work (one node), holding its type, props, state, and <code>child</code>/<code>sibling</code>/<code>return</code> pointers plus an <code>alternate</code> link to its counterpart in the other tree. React keeps two trees — <span class="term">current</span> and <span class="term">work-in-progress</span> — and commits by swapping them (double buffering). The pre-Fiber reconciler was synchronous and recursive, so a large tree blocked the main thread; Fiber's linked-list of units of work can be <span class="term">paused, resumed, reprioritized, or aborted</span>. Render phase is interruptible; commit phase is synchronous.</p>
       <p>Before Fiber, rendering a large tree was synchronous and blocking — it could freeze the UI. Fiber lets React do work incrementally and yield back to the browser for high-priority events (like typing), which is the foundation for <strong>concurrent rendering</strong>, Suspense, and transitions.</p>
       <div class="callout">Mental model: Fiber turns one giant uninterruptible render into many small interruptible chunks, so urgent updates can jump the queue.</div>
     </section>
@@ -143,7 +173,7 @@
         <tr><th></th><th>Props</th><th>State</th></tr>
         <tr><td>Source</td><td>Passed from parent</td><td>Internal to component</td></tr>
         <tr><td>Mutable?</td><td>No (read-only)</td><td>Yes (via setter)</td></tr>
-        <tr><td>Triggers re-render</td><td>When parent passes new</td><td>On every update</td></tr>
+        <tr><td>Triggers re-render</td><td>When parent passes new</td><td>On update — unless the new value is <code>Object.is</code>-equal to the current (bail-out)</td></tr>
       </table>
     </section>
 
@@ -151,6 +181,8 @@
     <section id="usestate">
       <div class="sec-head"><span class="num">07</span><h2>useState</h2></div>
       <p>Adds local state to a function component. Returns a pair: the current value and a setter. Calling the setter schedules a re-render.</p>
+      <div class="callout"><b>Rules of Hooks:</b> only call hooks (1) at the <b>top level</b> — never inside conditions, loops, or nested functions — and (2) only from React components or custom hooks. Why: React tracks hooks by <b>call order/index</b> across renders, not by name, so the order must be identical every render.</div>
+      <div class="callout good"><b>Lazy initializer:</b> <code>useState(() =&gt; expensive())</code> runs the initializer only once; <code>useState(expensive())</code> recomputes (and discards) it every render.</div>
 <pre><span class="k">function</span> <span class="f">Counter</span>() {
   <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
 
@@ -159,14 +191,14 @@
 
   <span class="k">return</span> &lt;button onClick={inc}&gt;{count}&lt;/button&gt;;
 }</pre>
-      <div class="callout warn">State updates are <b>asynchronous and batched</b>. Calling <code>setCount(count+1)</code> three times in a row only adds 1 — use <code>setCount(p =&gt; p+1)</code> to add 3.</div>
+      <div class="callout warn">State updates are <b>batched</b> (not truly async — scheduled). Calling <code>setCount(count+1)</code> three times only adds 1 because all three close over the same <code>count</code> — use <code>setCount(p =&gt; p+1)</code> to add 3. React 18 batches <b>everywhere</b> (automatic batching); pre-18 only inside React event handlers, not in promises/<code>setTimeout</code>. <code>flushSync</code> opts out.</div>
       <div class="callout">Never mutate state directly. For objects/arrays, create a new reference: <code>setUser({...user, name})</code>, <code>setItems([...items, x])</code>.</div>
     </section>
 
     <!-- 8 -->
     <section id="useeffect">
       <div class="sec-head"><span class="num">08</span><h2>useEffect</h2></div>
-      <p>Runs <strong>side effects</strong> (data fetching, subscriptions, timers, manual DOM work) after the component renders. The dependency array controls when it re-runs, and the returned function cleans up.</p>
+      <p>Runs <strong>side effects</strong> (data fetching, subscriptions, timers, manual DOM work) after render is <strong>committed to the DOM and the browser has painted</strong> (asynchronously). The dependency array controls when it re-runs, and the returned function cleans up. <code>useLayoutEffect</code> runs synchronously after commit but <em>before</em> paint — use it only when you must measure/mutate the DOM before the user sees it.</p>
 <pre><span class="f">useEffect</span>(() =&gt; {
   <span class="k">const</span> id = <span class="f">setInterval</span>(tick, <span class="n">1000</span>);
   <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id);   <span class="c">// cleanup: on unmount / before re-run</span>
@@ -234,7 +266,7 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
     <!-- 12 -->
     <section id="usecontext">
       <div class="sec-head"><span class="num">12</span><h2>useContext</h2></div>
-      <p>Reads a value from a Context provider without passing props through every level (<em>prop drilling</em>). Consumers re-render when the provider's value changes.</p>
+      <p>Reads a value from a Context provider without passing props through every level (<em>prop drilling</em>). <strong>Every</strong> consumer re-renders when the provider's <code>value</code> changes <em>by reference</em> — <code>React.memo</code> does not stop it. Passing a new object literal as <code>value</code> re-renders all consumers every render, so memoize it; split one context into several (or use a selector library) to limit the blast radius. Context is a <em>transport/DI</em> mechanism, not a state manager.</p>
 <pre><span class="k">const</span> ThemeContext = <span class="f">createContext</span>(<span class="s">'light'</span>);
 
 <span class="k">function</span> <span class="f">App</span>() {
@@ -291,6 +323,26 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
       <div class="sec-head"><span class="num">15</span><h2>Re-rendering</h2></div>
       <p>A component re-renders when any of these happen: its <strong>state</strong> changes, its <strong>props</strong> change, its <strong>parent re-renders</strong>, or a <strong>context</strong> it consumes updates.</p>
       <div class="callout warn">By default, when a parent re-renders, <b>all of its children re-render too</b> — even if their props didn't change. The fix is <code>React.memo</code> plus stable props.</div>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 180" role="img" aria-label="Re-render propagation down the tree" xmlns="http://www.w3.org/2000/svg">
+          <g font-family="monospace" font-size="10.5" text-anchor="middle">
+            <text x="140" y="16" fill="#6b7686">Default — cascade</text>
+            <rect x="100" y="26" width="80" height="30" rx="6" fill="#3a1c1c" stroke="#fca5a5"/><text x="140" y="46" fill="#fca5a5">Parent ⟳</text>
+            <rect x="40" y="86" width="80" height="30" rx="6" fill="#3a1c1c" stroke="#fca5a5"/><text x="80" y="106" fill="#fca5a5">Child ⟳</text>
+            <rect x="160" y="86" width="80" height="30" rx="6" fill="#3a1c1c" stroke="#fca5a5"/><text x="200" y="106" fill="#fca5a5">Child ⟳</text>
+            <rect x="160" y="138" width="80" height="28" rx="6" fill="#3a1c1c" stroke="#fca5a5"/><text x="200" y="156" fill="#fca5a5">GChild ⟳</text>
+            <path d="M120 56 L90 84 M165 56 L195 84 M200 116 V136" stroke="#fca5a5" fill="none"/>
+
+            <text x="430" y="16" fill="#6b7686">With React.memo boundary</text>
+            <rect x="390" y="26" width="80" height="30" rx="6" fill="#3a1c1c" stroke="#fca5a5"/><text x="430" y="46" fill="#fca5a5">Parent ⟳</text>
+            <rect x="330" y="86" width="80" height="30" rx="6" fill="#3a1c1c" stroke="#fca5a5"/><text x="370" y="106" fill="#fca5a5">Child ⟳</text>
+            <rect x="450" y="86" width="90" height="30" rx="6" fill="#15241a" stroke="#86efac"/><text x="495" y="106" fill="#86efac">memo ✓ skip</text>
+            <rect x="450" y="138" width="90" height="28" rx="6" fill="#15241a" stroke="#86efac"/><text x="495" y="156" fill="#86efac">skip</text>
+            <path d="M410 56 L380 84 M455 56 L490 84 M495 116 V136" stroke="#6b7686" fill="none"/>
+          </g>
+        </svg>
+        <figcaption>A state change re-renders the component and its whole subtree (red). <code>React.memo</code> with unchanged props cuts off a branch (green) — it doesn't stop the parent, it stops the cascade below it.</figcaption>
+      </figure>
       <h3>Common causes of unnecessary re-renders</h3>
 <pre><span class="c">// ❌ New object/array/function reference each render</span>
 &lt;Child style={{ color: <span class="s">'red'</span> }} /&gt;        <span class="c">// new object every time</span>
@@ -316,7 +368,7 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
     <!-- 17 -->
     <section id="strict">
       <div class="sec-head"><span class="num">17</span><h2>Strict Mode</h2></div>
-      <p><code>&lt;StrictMode&gt;</code> is a development-only tool that helps catch problems. It intentionally <strong>double-invokes</strong> render functions, effects, and reducers to surface impure logic and missing effect cleanups. It renders nothing and has <em>no effect in production</em>.</p>
+      <p><code>&lt;StrictMode&gt;</code> is a development-only tool that helps catch problems. It intentionally <strong>double-invokes</strong> render functions and state initializers/reducers, and (React 18) runs an extra <strong>mount → unmount → remount</strong> cycle for each component — so an effect runs, cleans up, then runs again. This surfaces impure render logic and missing effect cleanups. It renders nothing and has <em>no effect in production</em>.</p>
 <pre>&lt;StrictMode&gt;
   &lt;App /&gt;
 &lt;/StrictMode&gt;
@@ -476,6 +528,41 @@ renderCount.current++;  <span class="c">// updating .current does NOT re-render<
     <section id="microfrontend">
       <div class="sec-head"><span class="num">24</span><h2>Microfrontends</h2></div>
       <p><strong>Microfrontends</strong> extend the microservices idea to the frontend: a large app is split into <em>independent, separately deployable</em> pieces, each owned by a different team, then composed into one experience. The opposite is a single <span class="term">monolithic SPA</span>.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 230" role="img" aria-label="Module Federation: host loads remotes at runtime" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="mf" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="10.5" text-anchor="middle">
+            <!-- Host shell -->
+            <rect x="180" y="20" width="200" height="58" rx="10" fill="#1c222b" stroke="#c4b5fd" stroke-width="1.5"/>
+            <text x="280" y="42" fill="#c4b5fd" font-weight="700">Host / Shell app</text>
+            <text x="280" y="60" fill="#6b7686" font-size="9">layout · routing · loads remotes</text>
+
+            <!-- Shared singleton -->
+            <rect x="200" y="96" width="160" height="30" rx="8" fill="#15241a" stroke="#86efac" stroke-width="1.5"/>
+            <text x="280" y="115" fill="#86efac" font-size="9.5">shared: react, react-dom (singleton)</text>
+
+            <!-- Remotes -->
+            <rect x="20" y="160" width="150" height="54" rx="10" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="95" y="181" fill="#7dd3fc" font-weight="700">Cart MFE</text>
+            <text x="95" y="198" fill="#6b7686" font-size="8.5">cart/remoteEntry.js</text>
+            <rect x="205" y="160" width="150" height="54" rx="10" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="280" y="181" fill="#7dd3fc" font-weight="700">Checkout MFE</text>
+            <text x="280" y="198" fill="#6b7686" font-size="8.5">checkout/remoteEntry.js</text>
+            <rect x="390" y="160" width="150" height="54" rx="10" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="465" y="181" fill="#7dd3fc" font-weight="700">Search MFE</text>
+            <text x="465" y="198" fill="#6b7686" font-size="8.5">search/remoteEntry.js</text>
+
+            <!-- arrows host loads remotes at runtime -->
+            <path d="M230 78 C160 110 120 130 95 158" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#mf)"/>
+            <path d="M280 126 V158" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#mf)"/>
+            <path d="M330 78 C400 110 440 130 465 158" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#mf)"/>
+            <text x="430" y="120" fill="#a8b3c2" font-size="9">loaded at runtime</text>
+          </g>
+        </svg>
+        <figcaption>With <b>Module Federation</b>, the host loads each remote's <code>remoteEntry.js</code> at runtime — each MFE deploys independently, while <code>react</code>/<code>react-dom</code> are shared as singletons to avoid shipping duplicates.</figcaption>
+      </figure>
       <table>
         <tr><th>Benefit</th><th>Trade-off</th></tr>
         <tr><td>Independent deploys per team</td><td>Operational &amp; integration complexity</td></tr>

@@ -122,6 +122,34 @@
     <section id="joins">
       <div class="sec-head"><span class="num">04</span><h2>Joins</h2></div>
       <p>Joins combine rows from multiple tables on a related column.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 130" role="img" aria-label="SQL join types as Venn diagrams" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="cL"><circle cx="58" cy="55" r="30"/></clipPath>
+            <clipPath id="cR"><circle cx="82" cy="55" r="30"/></clipPath>
+            <clipPath id="cL2"><circle cx="198" cy="55" r="30"/></clipPath>
+            <clipPath id="cL3"><circle cx="338" cy="55" r="30"/></clipPath><clipPath id="cR3"><circle cx="362" cy="55" r="30"/></clipPath>
+            <clipPath id="cL4"><circle cx="478" cy="55" r="30"/></clipPath><clipPath id="cR4"><circle cx="502" cy="55" r="30"/></clipPath>
+          </defs>
+          <g font-family="monospace" font-size="10" text-anchor="middle">
+            <!-- INNER -->
+            <circle cx="58" cy="55" r="30" fill="none" stroke="#6b7686"/><circle cx="82" cy="55" r="30" fill="none" stroke="#6b7686"/>
+            <g clip-path="url(#cL)"><circle cx="82" cy="55" r="30" fill="#7dd3fc" opacity="0.7"/></g>
+            <text x="70" y="105" fill="#e7ecf2">INNER</text>
+            <!-- LEFT -->
+            <circle cx="198" cy="55" r="30" fill="#7dd3fc" opacity="0.7"/><circle cx="222" cy="55" r="30" fill="none" stroke="#6b7686"/><circle cx="198" cy="55" r="30" fill="none" stroke="#6b7686"/>
+            <text x="210" y="105" fill="#e7ecf2">LEFT</text>
+            <!-- RIGHT -->
+            <circle cx="338" cy="55" r="30" fill="none" stroke="#6b7686"/><circle cx="362" cy="55" r="30" fill="#7dd3fc" opacity="0.7"/><circle cx="362" cy="55" r="30" fill="none" stroke="#6b7686"/>
+            <text x="350" y="105" fill="#e7ecf2">RIGHT</text>
+            <!-- FULL -->
+            <circle cx="478" cy="55" r="30" fill="#7dd3fc" opacity="0.7"/><circle cx="502" cy="55" r="30" fill="#7dd3fc" opacity="0.7"/>
+            <circle cx="478" cy="55" r="30" fill="none" stroke="#6b7686"/><circle cx="502" cy="55" r="30" fill="none" stroke="#6b7686"/>
+            <text x="490" y="105" fill="#e7ecf2">FULL OUTER</text>
+          </g>
+        </svg>
+        <figcaption>Shaded = rows returned. INNER = overlap only; LEFT/RIGHT = one whole circle + overlap; FULL = everything.</figcaption>
+      </figure>
       <table>
         <tr><th>Join</th><th>Returns</th></tr>
         <tr><td><b>INNER JOIN</b></td><td>Only rows matching in both tables</td></tr>
@@ -148,8 +176,8 @@
       <table>
         <tr><th>Property</th><th>Meaning</th></tr>
         <tr><td><b>A</b>tomicity</td><td>All steps happen, or none do (rollback on failure)</td></tr>
-        <tr><td><b>C</b>onsistency</td><td>The DB moves from one valid state to another (constraints hold)</td></tr>
-        <tr><td><b>I</b>solation</td><td>Concurrent transactions don't interfere</td></tr>
+        <tr><td><b>C</b>onsistency</td><td>Every committed transaction leaves all <b>integrity rules</b> (constraints, cascades, triggers) satisfied — note this is <em>not</em> CAP's "every read sees the latest write"; same word, unrelated concept</td></tr>
+        <tr><td><b>I</b>solation</td><td>Controls how/when concurrent transactions see each other's changes — a spectrum set by <b>isolation levels</b>, not a boolean</td></tr>
         <tr><td><b>D</b>urability</td><td>Once committed, data survives crashes</td></tr>
       </table>
 <pre><span class="c">-- transfer money: both updates commit, or neither does</span>
@@ -157,6 +185,15 @@
   <span class="k">UPDATE</span> accounts <span class="k">SET</span> balance = balance - <span class="n">100</span> <span class="k">WHERE</span> id = <span class="n">1</span>;
   <span class="k">UPDATE</span> accounts <span class="k">SET</span> balance = balance + <span class="n">100</span> <span class="k">WHERE</span> id = <span class="n">2</span>;
 <span class="k">COMMIT</span>;   <span class="c">-- or ROLLBACK; on error</span></pre>
+      <h3>Isolation levels (weakest → strongest)</h3>
+      <table>
+        <tr><th>Level</th><th>Prevents</th></tr>
+        <tr><td>Read Uncommitted</td><td>nothing — allows dirty reads</td></tr>
+        <tr><td>Read Committed</td><td>dirty reads (Postgres default)</td></tr>
+        <tr><td>Repeatable Read</td><td>+ non-repeatable reads (MySQL/InnoDB default)</td></tr>
+        <tr><td>Serializable</td><td>+ phantom reads — as if transactions ran one at a time</td></tr>
+      </table>
+      <div class="callout">Higher isolation prevents more anomalies (dirty / non-repeatable / phantom reads) but reduces concurrency. Postgres uses <b>MVCC</b> (readers don't block writers); watch for <b>deadlocks</b> under heavy contention.</div>
       <div class="callout">NoSQL stores often favor <b>BASE</b> (Basically Available, Soft state, Eventual consistency) over ACID — trading strict consistency for availability and scale.</div>
     </section>
 
@@ -232,7 +269,7 @@ db.users.<span class="f">deleteOne</span>({ name: <span class="s">'Ada'</span> }
     <!-- 10 -->
     <section id="indexing">
       <div class="sec-head"><span class="num">10</span><h2>Indexing</h2></div>
-      <p>An <strong>index</strong> is a separate data structure (usually a <span class="term">B-tree</span>) that lets the DB find rows <em>without scanning the whole table</em> — like a book's index. It turns an <code>O(n)</code> full scan into an <code>O(log n)</code> lookup.</p>
+      <p>An <strong>index</strong> is a separate data structure (usually a <span class="term">B-tree</span>) that lets the DB find rows <em>without scanning the whole table</em> — like a book's index. It turns an <code>O(n)</code> full scan into an <code>O(log n)</code> lookup. (The traversal is <code>O(log n)</code>, but the DB may still do a random heap fetch per matched row — which is why a <em>covering</em> index matters, and why the planner sometimes prefers a full scan when a query returns much of the table.)</p>
       <figure class="diagram">
         <svg viewBox="0 0 560 180" role="img" aria-label="Index vs full scan" xmlns="http://www.w3.org/2000/svg">
           <g font-family="monospace" font-size="11" text-anchor="middle">
@@ -256,7 +293,8 @@ db.users.<span class="f">deleteOne</span>({ name: <span class="s">'Ada'</span> }
       <table>
         <tr><th>Index type</th><th>Use</th></tr>
         <tr><td>Single-column</td><td>Filter/sort on one column</td></tr>
-        <tr><td>Composite</td><td>Queries filtering on multiple columns (order matters — leftmost prefix)</td></tr>
+        <tr><td>Composite</td><td>Multi-column. <b>Leftmost-prefix rule</b>: an index on <code>(user_id, status)</code> serves filters on <code>user_id</code> alone, but <em>not</em> <code>status</code> alone</td></tr>
+        <tr><td>Covering</td><td>Contains every column the query needs → <b>index-only scan</b> (no heap fetch)</td></tr>
         <tr><td>Unique</td><td>Enforce uniqueness + speed lookups</td></tr>
         <tr><td>Full-text</td><td>Search within text</td></tr>
         <tr><td>Hash</td><td>Exact-match equality only (no ranges)</td></tr>

@@ -228,7 +228,7 @@
 
       <div class="qa">
         <div class="q">Explain the CAP theorem.</div>
-        <div class="a"><p>In a distributed system you can guarantee only two of <strong>C</strong>onsistency, <strong>A</strong>vailability, and <strong>P</strong>artition tolerance at once. Since network partitions are unavoidable, you effectively choose <strong>CP</strong> (reject requests to stay consistent — e.g. MongoDB, RDBMS) or <strong>AP</strong> (stay available, accept eventual consistency — e.g. Cassandra, DynamoDB).</p></div>
+        <div class="a"><p>CAP only describes behavior <em>during a network partition</em>. Since partitions are unavoidable in a distributed system you must keep <strong>P</strong>, so the real choice is <strong>C vs A when a partition occurs</strong> — "pick 2 of 3" is misleading. <strong>CP</strong> (reject requests to stay consistent — e.g. HBase, or MongoDB with majority writes) vs <strong>AP</strong> (stay available, eventual consistency — Cassandra, DynamoDB). Most modern stores make this <em>tunable</em> via write/read concern, so classify by configuration, not brand. The senior extension is <strong>PACELC</strong>: else (no partition), trade Latency vs Consistency.</p></div>
       </div>
 
       <div class="qa">
@@ -280,7 +280,32 @@ input.<span class="f">addEventListener</span>(<span class="s">'input'</span>, (e
 
 <span class="c">// Usage</span>
 window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, <span class="f">throttle</span>(onScroll, <span class="n">200</span>));</pre>
-      <div class="callout"><b>Debounce vs throttle:</b> debounce waits for a pause (last call wins); throttle enforces a steady max rate (regular intervals).</div>
+      <div class="callout warn">This is <b>leading-edge only</b> — a call arriving during the cooldown is dropped, so the <em>final</em> event (e.g. the last scroll position) may never fire. Production throttle (Lodash) also schedules a <b>trailing</b> call with the last args. Mention this — it's the #1 follow-up.</div>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 230" role="img" aria-label="Debounce vs throttle timeline" xmlns="http://www.w3.org/2000/svg">
+          <g font-family="monospace" font-size="11">
+            <text x="10" y="24" fill="#a8b3c2" font-size="10.5">Input events (e.g. keystrokes / scroll)</text>
+            <line x1="10" y1="40" x2="540" y2="40" stroke="#262d38"/>
+            <g fill="#7dd3fc">
+              <circle cx="60" cy="40" r="4"/><circle cx="90" cy="40" r="4"/><circle cx="120" cy="40" r="4"/><circle cx="150" cy="40" r="4"/>
+              <circle cx="300" cy="40" r="4"/><circle cx="330" cy="40" r="4"/><circle cx="360" cy="40" r="4"/>
+            </g>
+            <text x="10" y="98" fill="#86efac" font-size="10.5">Debounce — fires once, after the burst stops</text>
+            <line x1="10" y1="114" x2="540" y2="114" stroke="#262d38"/>
+            <line x1="185" y1="104" x2="185" y2="124" stroke="#86efac" stroke-width="2"/>
+            <line x1="395" y1="104" x2="395" y2="124" stroke="#86efac" stroke-width="2"/>
+            <text x="190" y="138" fill="#6b7686" font-size="9">after pause</text>
+            <text x="10" y="178" fill="#fcd34d" font-size="10.5">Throttle — fires at most once per interval</text>
+            <line x1="10" y1="194" x2="540" y2="194" stroke="#262d38"/>
+            <line x1="60" y1="184" x2="60" y2="204" stroke="#fcd34d" stroke-width="2"/>
+            <line x1="160" y1="184" x2="160" y2="204" stroke="#fcd34d" stroke-width="2"/>
+            <line x1="300" y1="184" x2="300" y2="204" stroke="#fcd34d" stroke-width="2"/>
+            <line x1="400" y1="184" x2="400" y2="204" stroke="#fcd34d" stroke-width="2"/>
+            <text x="64" y="218" fill="#6b7686" font-size="9">regular intervals →</text>
+          </g>
+        </svg>
+        <figcaption><b>Debounce</b> waits for a pause (last call wins); <b>throttle</b> enforces a steady max rate.</figcaption>
+      </figure>
     </section>
 
     <section id="c-deepclone">
@@ -290,13 +315,15 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
 <span class="k">const</span> copy = <span class="f">structuredClone</span>(obj); <span class="c">// handles Date, Map, Set, nested</span>
 
 <span class="c">// Manual recursive version (interview favorite)</span>
-<span class="k">function</span> <span class="f">deepClone</span>(value) {
+<span class="k">function</span> <span class="f">deepClone</span>(value, seen = <span class="k">new</span> <span class="f">WeakMap</span>()) {
   <span class="k">if</span> (value === <span class="k">null</span> || <span class="k">typeof</span> value !== <span class="s">'object'</span>) <span class="k">return</span> value;
-  <span class="k">if</span> (<span class="f">Array</span>.<span class="f">isArray</span>(value)) <span class="k">return</span> value.<span class="f">map</span>(deepClone);
-  <span class="k">return</span> <span class="f">Object</span>.<span class="f">fromEntries</span>(
-    <span class="f">Object</span>.<span class="f">entries</span>(value).<span class="f">map</span>(([k, v]) =&gt; [k, <span class="f">deepClone</span>(v)])
-  );
+  <span class="k">if</span> (seen.<span class="f">has</span>(value)) <span class="k">return</span> seen.<span class="f">get</span>(value); <span class="c">// handle circular refs</span>
+  <span class="k">const</span> copy = <span class="f">Array</span>.<span class="f">isArray</span>(value) ? [] : {};
+  seen.<span class="f">set</span>(value, copy);
+  <span class="k">for</span> (<span class="k">const</span> [k, v] <span class="k">of</span> <span class="f">Object</span>.<span class="f">entries</span>(value)) copy[k] = <span class="f">deepClone</span>(v, seen);
+  <span class="k">return</span> copy;
 }</pre>
+      <div class="callout warn">The two are <b>not equivalent</b>: <code>structuredClone</code> handles <code>Date</code>/<code>Map</code>/<code>Set</code>/cycles (but throws on functions); the naive recursive version turns a <code>Date</code> into <code>{}</code> and loops forever on circular references — hence the <code>WeakMap</code> seen-cache above. The classic follow-up is <em>"what about circular references?"</em></div>
     </section>
 
     <section id="c-flatten">
@@ -356,6 +383,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
   <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
     <span class="k">const</span> results = [];
     <span class="k">let</span> completed = <span class="n">0</span>;
+    <span class="k">if</span> (promises.length === <span class="n">0</span>) <span class="k">return</span> <span class="f">resolve</span>(results); <span class="c">// empty input resolves immediately</span>
 
     promises.<span class="f">forEach</span>((p, i) =&gt; {
       <span class="f">Promise</span>.<span class="f">resolve</span>(p)
@@ -408,7 +436,7 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
 
     <section id="c-counter">
       <div class="sec-head"><span class="num">14</span><h2>Why does this counter only add 1?</h2></div>
-      <p>A very common React trap. Calling the setter with the current value three times batches into a single +1.</p>
+      <p>A very common React trap. All three setters <strong>close over the same <code>count</code></strong> from this render (e.g. <code>0</code>), so each computes <code>0 + 1</code> and the last write wins — net <code>+1</code>. The functional updater instead receives React's latest <em>queued</em> value, so the three stack to <code>+3</code>.</p>
 <pre><span class="c">// ❌ All three read the same stale `count`</span>
 <span class="k">const</span> handleClick = () =&gt; {
   <span class="f">setCount</span>(count + <span class="n">1</span>);
@@ -427,26 +455,26 @@ window.<span class="f">addEventListener</span>(<span class="s">'scroll'</span>, 
 
     <section id="c-fetch">
       <div class="sec-head"><span class="num">15</span><h2>Build a useFetch Custom Hook</h2></div>
-      <p>A reusable data-fetching hook with loading and error states — and proper cleanup to avoid setting state after unmount.</p>
+      <p>A reusable data-fetching hook with loading and error states. Use <code>AbortController</code> to actually <em>cancel</em> the in-flight request (not just guard the state update) — this also prevents out-of-order responses when <code>url</code> changes quickly.</p>
 <pre><span class="k">function</span> <span class="f">useFetch</span>(url) {
   <span class="k">const</span> [data, setData]       = <span class="f">useState</span>(<span class="k">null</span>);
   <span class="k">const</span> [loading, setLoading] = <span class="f">useState</span>(<span class="k">true</span>);
   <span class="k">const</span> [error, setError]     = <span class="f">useState</span>(<span class="k">null</span>);
 
   <span class="f">useEffect</span>(() =&gt; {
-    <span class="k">let</span> active = <span class="k">true</span>;
+    <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
     <span class="f">setLoading</span>(<span class="k">true</span>);
 
-    <span class="f">fetch</span>(url)
+    <span class="f">fetch</span>(url, { signal: controller.signal })
       .<span class="f">then</span>((res) =&gt; {
-        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(res.status);
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`HTTP ${res.status}`</span>);
         <span class="k">return</span> res.<span class="f">json</span>();
       })
-      .<span class="f">then</span>((json) =&gt; active &amp;&amp; <span class="f">setData</span>(json))
-      .<span class="f">catch</span>((err) =&gt; active &amp;&amp; <span class="f">setError</span>(err))
-      .<span class="f">finally</span>(() =&gt; active &amp;&amp; <span class="f">setLoading</span>(<span class="k">false</span>));
+      .<span class="f">then</span>(<span class="f">setData</span>)
+      .<span class="f">catch</span>((err) =&gt; { <span class="k">if</span> (err.name !== <span class="s">'AbortError'</span>) <span class="f">setError</span>(err); })
+      .<span class="f">finally</span>(() =&gt; <span class="f">setLoading</span>(<span class="k">false</span>));
 
-    <span class="k">return</span> () =&gt; { active = <span class="k">false</span>; }; <span class="c">// cleanup guards stale updates</span>
+    <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>(); <span class="c">// cancels the request on unmount / url change</span>
   }, [url]);
 
   <span class="k">return</span> { data, loading, error };

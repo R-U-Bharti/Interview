@@ -112,7 +112,7 @@
     <!-- 4 -->
     <section id="token">
       <div class="sec-head"><span class="num">04</span><h2>Token-based Authentication</h2></div>
-      <p><strong>Stateless</strong> auth. On login the server returns a signed <strong>token</strong> (usually a JWT). The client stores it and sends it on each request, typically in the <code>Authorization</code> header. The server just <em>verifies the signature</em> — no lookup needed.</p>
+      <p><strong>Stateless</strong> auth. On login the server returns a signed <strong>token</strong> (usually a JWT). The client stores it and sends it on each request, typically in the <code>Authorization</code> header. The server <em>verifies the signature locally</em> — no session-store lookup on the happy path. The trade-off is revocation: to kill a token before it expires you reintroduce state (a blocklist or token-version check).</p>
 <pre><span class="c">// client sends the token on every protected request</span>
 fetch(<span class="s">'/api/profile'</span>, {
   headers: {
@@ -126,12 +126,32 @@ fetch(<span class="s">'/api/profile'</span>, {
     <section id="jwt">
       <div class="sec-head"><span class="num">05</span><h2>JWT Structure</h2></div>
       <p>A <strong>JSON Web Token</strong> is three Base64URL parts joined by dots: <code>header.payload.signature</code>.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 150" role="img" aria-label="JWT three-part structure" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="jw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#c4b5fd"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <rect x="20" y="30" width="150" height="34" rx="6" fill="#1c222b" stroke="#fca5a5" stroke-width="1.5"/><text x="95" y="51" fill="#fca5a5">eyJhbGci…</text>
+            <rect x="190" y="30" width="170" height="34" rx="6" fill="#1c222b" stroke="#fcd34d" stroke-width="1.5"/><text x="275" y="51" fill="#fcd34d">eyJzdWIi…</text>
+            <rect x="380" y="30" width="160" height="34" rx="6" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/><text x="460" y="51" fill="#86efac">SflKxwRJ…</text>
+            <text x="95" y="82" fill="#fca5a5" font-size="10">Header</text><text x="95" y="96" fill="#6b7686" font-size="9">alg, typ</text>
+            <text x="275" y="82" fill="#fcd34d" font-size="10">Payload</text><text x="275" y="96" fill="#6b7686" font-size="9">claims (sub, role, exp)</text>
+            <text x="460" y="82" fill="#86efac" font-size="10">Signature</text><text x="460" y="96" fill="#6b7686" font-size="9">sign(h + '.' + p)</text>
+            <path d="M95 110 C200 130 360 130 440 66" stroke="#c4b5fd" stroke-width="1.3" fill="none" marker-end="url(#jw)"/>
+            <path d="M275 110 C330 126 410 120 452 66" stroke="#c4b5fd" stroke-width="1.3" fill="none"/>
+            <text x="275" y="138" fill="#6b7686" font-size="9">header + payload are signed → signature</text>
+          </g>
+        </svg>
+        <figcaption>Header and payload are only <b>Base64-encoded (readable by anyone)</b>; the signature is what's verified. Never put secrets in the payload.</figcaption>
+      </figure>
       <table>
         <tr><th>Part</th><th>Contains</th></tr>
         <tr><td><b>Header</b></td><td>Token type + signing algorithm, e.g. <code>{ "alg": "HS256", "typ": "JWT" }</code></td></tr>
         <tr><td><b>Payload</b></td><td>Claims — <code>sub</code> (user id), <code>role</code>, <code>iat</code> (issued at), <code>exp</code> (expiry)</td></tr>
-        <tr><td><b>Signature</b></td><td><code>HMAC(header + payload, secret)</code> — proves it wasn't tampered with</td></tr>
+        <tr><td><b>Signature</b></td><td><code>sign(base64url(header) + '.' + base64url(payload))</code> with the header's <code>alg</code> — proves integrity</td></tr>
       </table>
+      <div class="callout"><b>HS256</b> (symmetric) signs &amp; verifies with one shared <em>secret</em>. <b>RS256/ES256</b> (asymmetric) sign with a <em>private key</em> and verify with a <em>public key</em> — which is how third parties (OAuth/OIDC providers) verify tokens without sharing a secret. Security note: reject <code>alg: none</code> and pin the expected algorithm to avoid algorithm-confusion attacks.</div>
 <pre><span class="c">// eyJhbGci...  .  eyJzdWIi...  .  SflKxwRJ...</span>
 <span class="c">//   header         payload         signature</span>
 
@@ -205,14 +225,27 @@ x-api-key: <span class="s">sk_live_a1b2c3d4...</span></pre>
         <tr><td>Authorization Server</td><td>Issues tokens (e.g. Google's auth server)</td></tr>
         <tr><td>Resource Server</td><td>Holds the protected data (the API)</td></tr>
       </table>
-      <p>The standard <strong>Authorization Code flow</strong> (with PKCE for SPAs/mobile):</p>
-<pre><span class="c">// 1. App redirects user to the provider's consent screen</span>
-<span class="c">// 2. User approves → provider redirects back with a one-time ?code=</span>
-<span class="c">// 3. App exchanges that code (+ client secret) for an access token</span>
-<span class="c">// 4. App calls the API with the access token</span>
-
-GET https://accounts.google.com/o/oauth2/v2/auth
-  ?client_id=...&redirect_uri=...&response_type=code&scope=email profile</pre>
+      <p>The standard <strong>Authorization Code flow</strong>:</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 200" role="img" aria-label="OAuth 2.0 authorization code flow" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="oa" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="10" text-anchor="middle">
+            <rect x="20" y="80" width="110" height="40" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/><text x="75" y="104" fill="#7dd3fc" font-weight="700">User / Browser</text>
+            <rect x="225" y="80" width="110" height="40" rx="8" fill="#1c222b" stroke="#fcd34d" stroke-width="1.5"/><text x="280" y="104" fill="#fcd34d" font-weight="700">Client app</text>
+            <rect x="430" y="20" width="115" height="40" rx="8" fill="#1c222b" stroke="#c4b5fd" stroke-width="1.5"/><text x="487" y="38" fill="#c4b5fd" font-weight="700" font-size="9.5">Authorization</text><text x="487" y="52" fill="#c4b5fd" font-weight="700" font-size="9.5">Server</text>
+            <rect x="430" y="140" width="115" height="40" rx="8" fill="#1c222b" stroke="#86efac" stroke-width="1.5"/><text x="487" y="158" fill="#86efac" font-weight="700" font-size="9.5">Resource</text><text x="487" y="172" fill="#86efac" font-weight="700" font-size="9.5">Server (API)</text>
+            <path d="M130 92 H223" stroke="#7dd3fc" stroke-width="1.3" fill="none" marker-end="url(#oa)"/><text x="178" y="86" fill="#a8b3c2" font-size="8.5">1 login</text>
+            <path d="M280 80 C320 50 380 42 428 40" stroke="#7dd3fc" stroke-width="1.3" fill="none" marker-end="url(#oa)"/><text x="350" y="58" fill="#a8b3c2" font-size="8.5">2 redirect+consent</text>
+            <path d="M428 52 C360 70 320 80 282 80" stroke="#7dd3fc" stroke-width="1.3" fill="none" marker-end="url(#oa)"/><text x="350" y="78" fill="#a8b3c2" font-size="8.5">3 ?code=</text>
+            <path d="M335 108 C380 120 400 130 430 150" stroke="#7dd3fc" stroke-width="1.3" fill="none" marker-end="url(#oa)"/><text x="372" y="135" fill="#a8b3c2" font-size="8.5">4 code→token</text>
+            <path d="M335 100 H428" stroke="#7dd3fc" stroke-width="1.3" fill="none" marker-end="url(#oa)" transform="translate(0,60)"/><text x="382" y="172" fill="#a8b3c2" font-size="8.5">5 API + token</text>
+          </g>
+        </svg>
+        <figcaption>The app never sees your password — it gets a one-time <code>code</code>, exchanges it for a token, then calls the API.</figcaption>
+      </figure>
+      <div class="callout warn"><b>Confidential clients</b> (server apps) exchange the code <b>+ client secret</b> for the token. <b>Public clients</b> (SPA/mobile) can't hold a secret, so they use <b>PKCE</b> instead: send a <code>code_challenge</code> on the initial redirect and the matching <code>code_verifier</code> at exchange. Always include a <code>state</code> param to defend the redirect against CSRF.</div>
       <div class="callout">OAuth is about <b>authorization</b> (access to resources via scopes), not proving identity. For login/identity you layer <b>OpenID Connect</b> on top.</div>
     </section>
 
@@ -272,6 +305,7 @@ GET https://accounts.google.com/o/oauth2/v2/auth
         <tr><td>Defense</td><td>Escape output, CSP, <code>HttpOnly</code> cookies, sanitize input</td><td><code>SameSite</code> cookies, CSRF tokens, check Origin</td></tr>
       </table>
       <div class="callout">Why HttpOnly matters: it doesn't stop XSS from running, but it stops that script from <em>reading your auth cookie</em>, so the session can't be stolen.</div>
+      <div class="callout warn">The trade-off interviewers want: <b>cookies → CSRF risk</b> (browser auto-sends them, so add <code>SameSite</code>/CSRF tokens) but XSS-safe if <code>HttpOnly</code>. <b>localStorage tokens → XSS risk</b> (any script can read them) but inherently <b>CSRF-immune</b> (a <code>Bearer</code> header isn't auto-attached cross-site). Pick your poison; for most web apps, HttpOnly+SameSite cookies win.</div>
     </section>
 
     <!-- 14 -->

@@ -180,16 +180,42 @@
         <tr><th></th><th>Replication</th><th>Sharding (Partitioning)</th></tr>
         <tr><td>What</td><td>Copy data to multiple nodes</td><td>Split data across nodes by a key</td></tr>
         <tr><td>Helps</td><td>Read scaling + redundancy</td><td>Write scaling + huge datasets</td></tr>
-        <tr><td>Pattern</td><td>Primary (writes) → replicas (reads)</td><td>Shard by userId / region / hash</td></tr>
-        <tr><td>Downside</td><td>Replication lag (eventual consistency)</td><td>Complex; cross-shard queries are hard</td></tr>
+        <tr><td>Pattern</td><td>Primary (writes) → replicas (reads); sync or async</td><td>Shard by range / region / hash</td></tr>
+        <tr><td>Downside</td><td>Replication lag → stale reads (read-after-write issues)</td><td>Complex; cross-shard queries &amp; transactions are hard</td></tr>
       </table>
-      <div class="callout">Common combo: a <b>primary-replica</b> setup (writes to primary, reads spread across replicas) plus <b>sharding</b> once a single primary can't handle the write volume.</div>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 170" role="img" aria-label="Replication vs sharding" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="db" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="9.5" text-anchor="middle">
+            <text x="140" y="16" fill="#86efac" font-weight="700" font-size="11">Replication (read scaling)</text>
+            <rect x="100" y="28" width="80" height="30" rx="6" fill="#1c222b" stroke="#86efac"/><text x="140" y="47" fill="#86efac">Primary</text>
+            <rect x="20" y="100" width="75" height="28" rx="6" fill="#1c222b" stroke="#7dd3fc"/><text x="57" y="118" fill="#7dd3fc">Replica</text>
+            <rect x="105" y="100" width="75" height="28" rx="6" fill="#1c222b" stroke="#7dd3fc"/><text x="142" y="118" fill="#7dd3fc">Replica</text>
+            <rect x="190" y="100" width="75" height="28" rx="6" fill="#1c222b" stroke="#7dd3fc"/><text x="227" y="118" fill="#7dd3fc">Replica</text>
+            <path d="M125 58 L60 98 M140 58 V98 M155 58 L222 98" stroke="#7dd3fc" fill="none" marker-end="url(#db)"/>
+            <text x="140" y="150" fill="#6b7686">same full copy on each (reads fan out)</text>
+
+            <text x="430" y="16" fill="#fcd34d" font-weight="700" font-size="11">Sharding (write scaling)</text>
+            <rect x="380" y="28" width="100" height="30" rx="6" fill="#1c222b" stroke="#c4b5fd"/><text x="430" y="47" fill="#c4b5fd">Router</text>
+            <rect x="320" y="100" width="70" height="28" rx="6" fill="#1c222b" stroke="#fcd34d"/><text x="355" y="118" fill="#fcd34d">A–H</text>
+            <rect x="400" y="100" width="70" height="28" rx="6" fill="#1c222b" stroke="#fcd34d"/><text x="435" y="118" fill="#fcd34d">I–P</text>
+            <rect x="480" y="100" width="70" height="28" rx="6" fill="#1c222b" stroke="#fcd34d"/><text x="515" y="118" fill="#fcd34d">Q–Z</text>
+            <path d="M410 58 L358 98 M430 58 L435 98 M450 58 L512 98" stroke="#7dd3fc" fill="none" marker-end="url(#db)"/>
+            <text x="430" y="150" fill="#6b7686">each holds a different slice of the data</text>
+          </g>
+        </svg>
+        <figcaption>Replication = same data copied for read scale + redundancy. Sharding = data split by key for write scale.</figcaption>
+      </figure>
+      <div class="callout">Common combo: a <b>primary-replica</b> setup plus <b>sharding</b> once a single primary can't handle write volume.</div>
+      <div class="callout warn">Sharding trade-offs interviewers probe: range/region keys risk <b>hot shards</b> (one celebrity user or busy region overloads a node); hash keys spread load evenly but kill range scans and make <b>resharding</b> painful — <b>consistent hashing</b> minimizes data movement when adding/removing nodes.</div>
     </section>
 
     <!-- 8 -->
     <section id="cap">
       <div class="sec-head"><span class="num">08</span><h2>CAP Theorem</h2></div>
-      <p>In a distributed system you can guarantee only <strong>two</strong> of the three during a network partition:</p>
+      <p>CAP only describes behavior <em>during a network partition</em>. Since partitions are unavoidable in a distributed system you must keep <strong>P</strong> — so the real choice is <strong>C vs A when a partition occurs</strong>; "pick 2 of 3" is misleading.</p>
       <table>
         <tr><th>Letter</th><th>Means</th></tr>
         <tr><td><b>C</b>onsistency</td><td>Every read sees the latest write</td></tr>
@@ -199,9 +225,11 @@
       <p>Since network partitions are unavoidable, real systems choose between <strong>CP</strong> and <strong>AP</strong>:</p>
       <table>
         <tr><th>Choice</th><th>Sacrifices</th><th>Examples</th></tr>
-        <tr><td><b>CP</b></td><td>Availability (rejects during partition)</td><td>MongoDB, HBase, RDBMS</td></tr>
+        <tr><td><b>CP</b></td><td>Availability (rejects during partition)</td><td>HBase, MongoDB (majority writes)</td></tr>
         <tr><td><b>AP</b></td><td>Strong consistency (eventual)</td><td>Cassandra, DynamoDB</td></tr>
       </table>
+      <div class="callout">These are defaults/tendencies, not fixed — MongoDB, Cassandra, and DynamoDB all expose <b>tunable</b> consistency (write/read concern, quorums). Classify by configuration, not brand.</div>
+      <div class="callout good">Senior extension — <b>PACELC</b>: <em>if Partition, trade A vs C; Else (normal operation), trade Latency vs Consistency.</em> It captures the everyday latency/consistency trade-off that plain CAP ignores.</div>
     </section>
 
     <!-- 9 -->
@@ -234,11 +262,12 @@ app.<span class="f">post</span>(<span class="s">'/signup'</span>, <span class="k
         <tr><td>Token Bucket</td><td>Tokens refill over time; each request spends one (allows bursts)</td></tr>
         <tr><td>Leaky Bucket</td><td>Processes at a constant rate; smooths spikes</td></tr>
       </table>
-<pre><span class="c">// Redis-backed fixed window — atomic INCR + EXPIRE</span>
+<pre><span class="c">// Redis-backed fixed window</span>
 <span class="k">const</span> key = <span class="s">`rate:</span>${ip}<span class="s">`</span>;
 <span class="k">const</span> count = <span class="k">await</span> redis.<span class="f">incr</span>(key);
 <span class="k">if</span> (count === <span class="n">1</span>) <span class="k">await</span> redis.<span class="f">expire</span>(key, <span class="n">60</span>); <span class="c">// 60s window</span>
 <span class="k">if</span> (count &gt; <span class="n">100</span>) <span class="k">return</span> res.<span class="f">status</span>(<span class="n">429</span>).<span class="f">send</span>(<span class="s">'Too Many Requests'</span>);</pre>
+      <div class="callout warn"><code>INCR</code> then a conditional <code>EXPIRE</code> is <b>not atomic</b> — if the process crashes between them the key never expires (a permanent block). Production code does it atomically with a Lua script or <code>SET key 1 EX 60 NX</code> + <code>INCR</code>. Also decide <b>per-node vs global</b> limits (a shared Redis gives true global limiting).</div>
     </section>
 
     <!-- 11 -->

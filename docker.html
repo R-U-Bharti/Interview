@@ -53,6 +53,7 @@
       <div class="sec-head"><span class="num">01</span><h2>What is Docker</h2></div>
       <p><strong>Docker</strong> is a platform for packaging an application with all its dependencies into a portable <span class="term">container</span> that runs identically on any machine — solving "but it works on my machine."</p>
       <p>A container is a lightweight, isolated process that shares the host OS kernel but has its own filesystem, libraries, and configuration.</p>
+      <div class="callout">How isolation actually works (the senior "what <em>is</em> a container?" answer): the Linux kernel features <b>namespaces</b> (isolate what a process sees — PID, network, mount, user) and <b>cgroups</b> (limit what it can use — CPU, memory, I/O). The filesystem is a <b>union/overlay FS</b> (OverlayFS): read-only image layers + a thin copy-on-write writable layer on top.</div>
       <div class="callout">Interview line: "Docker containers package code + dependencies together and share the host kernel, so they're lightweight, start in seconds, and run consistently across dev, CI, and production."</div>
     </section>
 
@@ -158,13 +159,28 @@ docker pull node:20-alpine <span class="c"># pull an image</span></pre>
     <section id="layers">
       <div class="sec-head"><span class="num">06</span><h2>Layers & Build Caching</h2></div>
       <p>Each instruction (<code>FROM</code>, <code>RUN</code>, <code>COPY</code>…) creates a cached <strong>layer</strong>. On rebuild, Docker reuses unchanged layers and only rebuilds from the first changed one downward.</p>
-      <div class="callout good">That's why you <code>COPY package.json</code> and <code>RUN npm ci</code> <em>before</em> copying the rest of the code — your dependencies layer stays cached unless the manifest changes, so code edits don't trigger a full reinstall.</div>
+      <figure class="diagram">
+        <svg viewBox="0 0 460 200" role="img" aria-label="Docker image layers stack" xmlns="http://www.w3.org/2000/svg">
+          <g font-family="monospace" font-size="10.5">
+            <rect x="120" y="16" width="240" height="24" rx="4" fill="#3a1c1c" stroke="#fca5a5"/><text x="240" y="32" fill="#fca5a5" text-anchor="middle">writable container layer (CoW)</text>
+            <rect x="120" y="44" width="240" height="24" rx="4" fill="#1c222b" stroke="#fcd34d"/><text x="240" y="60" fill="#fcd34d" text-anchor="middle">COPY . .  ← busts on any code change</text>
+            <rect x="120" y="72" width="240" height="24" rx="4" fill="#15241a" stroke="#86efac"/><text x="240" y="88" fill="#86efac" text-anchor="middle">RUN npm ci</text>
+            <rect x="120" y="100" width="240" height="24" rx="4" fill="#15241a" stroke="#86efac"/><text x="240" y="116" fill="#86efac" text-anchor="middle">COPY package.json</text>
+            <rect x="120" y="128" width="240" height="24" rx="4" fill="#15241a" stroke="#86efac"/><text x="240" y="144" fill="#86efac" text-anchor="middle">WORKDIR /app</text>
+            <rect x="120" y="156" width="240" height="24" rx="4" fill="#1c2733" stroke="#7dd3fc"/><text x="240" y="172" fill="#7dd3fc" text-anchor="middle">FROM node:20-alpine (base)</text>
+            <text x="60" y="120" fill="#6b7686" text-anchor="middle" transform="rotate(-90 60 120)">read-only image layers ↑ cached</text>
+          </g>
+        </svg>
+        <figcaption>Stacked, read-only layers + a writable top. A change invalidates that layer and <b>everything above it</b> — so order least-changing first.</figcaption>
+      </figure>
+      <div class="callout good">That's why you <code>COPY package.json</code> and <code>RUN npm ci</code> <em>before</em> copying the rest of the code — the deps layer stays cached unless the manifest changes, so code edits don't trigger a full reinstall.</div>
+      <div class="callout warn">Cache-key nuance: for <code>COPY</code>/<code>ADD</code> the key is the <b>checksum of the copied files</b>; for <code>RUN</code> it's the <b>literal command string</b> — so <code>RUN apt-get update</code> can serve stale cached packages. BuildKit's <code>--mount=type=cache</code> caches package managers across builds.</div>
     </section>
 
     <!-- 7 -->
     <section id="multistage">
       <div class="sec-head"><span class="num">07</span><h2>Multi-stage Builds</h2></div>
-      <p>Use one stage to build, another to run — so the final image ships only the artifacts, not the toolchain. Result: much smaller, more secure images.</p>
+      <p>Use one stage to build, another to run — so the final image ships only the artifacts, not the toolchain. <strong>Smaller</strong> because only built output is copied to a slim base; <strong>more secure</strong> because compilers, dev dependencies, and build-time secrets never reach the final image — shrinking the attack surface.</p>
 <pre><span class="c"># --- build stage ---</span>
 <span class="k">FROM</span> node:20 <span class="k">AS</span> build
 <span class="k">WORKDIR</span> /app

@@ -123,6 +123,33 @@
 <span class="k">const</span> c = <span class="f">makeCounter</span>();
 <span class="f">c</span>.<span class="f">inc</span>(); <span class="f">c</span>.<span class="f">inc</span>();
 <span class="f">c</span>.<span class="f">get</span>(); <span class="c">// 2 — 'count' survived because the closures still reference it</span></pre>
+      <figure class="diagram">
+        <svg viewBox="0 0 560 200" role="img" aria-label="Closure retains its scope on the heap" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="cl" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#7dd3fc"/></marker>
+          </defs>
+          <g font-family="monospace" font-size="11" text-anchor="middle">
+            <text x="120" y="20" fill="#6b7686">Call Stack</text>
+            <rect x="30" y="30" width="180" height="44" rx="8" fill="#0b0e13" stroke="#fca5a5" stroke-dasharray="4 3"/>
+            <text x="120" y="50" fill="#fca5a5" font-size="10.5">makeCounter() frame</text>
+            <text x="120" y="66" fill="#6b7686" font-size="9">popped after return ✗</text>
+
+            <text x="420" y="20" fill="#6b7686">Heap (survives)</text>
+            <rect x="330" y="30" width="200" height="50" rx="8" fill="#1c222b" stroke="#c4b5fd" stroke-width="1.5"/>
+            <text x="430" y="50" fill="#c4b5fd" font-weight="700">[[Environment]]</text>
+            <text x="430" y="68" fill="#86efac" font-size="11">count = 2</text>
+
+            <rect x="330" y="120" width="95" height="40" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="377" y="144" fill="#7dd3fc" font-weight="700">inc()</text>
+            <rect x="435" y="120" width="95" height="40" rx="8" fill="#1c222b" stroke="#7dd3fc" stroke-width="1.5"/>
+            <text x="482" y="144" fill="#7dd3fc" font-weight="700">get()</text>
+            <path d="M377 120 V82" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#cl)"/>
+            <path d="M482 120 V82" fill="none" stroke="#7dd3fc" stroke-width="1.4" marker-end="url(#cl)"/>
+            <text x="430" y="185" fill="#6b7686" font-size="9.5">both closures still reference the same 'count'</text>
+          </g>
+        </svg>
+        <figcaption>The stack frame is gone, but the returned functions keep a live reference to their <code>[[Environment]]</code> on the heap — so <code>count</code> stays alive (and can leak if it holds large objects). Each <code>makeCounter()</code> call makes an <em>independent</em> one.</figcaption>
+      </figure>
       <h3>Where closures show up</h3>
       <p>Data privacy / module pattern, function factories &amp; currying, memoization caches, event handlers and callbacks, and every React hook (<code>useState</code> closes over its setter).</p>
       <div class="callout warn">Classic gotcha — <code>var</code> in a loop shares one binding:
@@ -195,10 +222,12 @@ user = {};            <span class="c">// ❌ TypeError — reassigning the bindi
         <tr><td><code>fn.call/apply/bind(x)</code></td><td><code>x</code> (explicit)</td></tr>
         <tr><td>Arrow function</td><td>inherited from enclosing scope</td></tr>
       </table>
+      <p><strong>Binding precedence</strong> (highest → lowest): <code>new</code> → explicit <code>call/apply/bind</code> → implicit <code>obj.method()</code> → default (global/<code>undefined</code>). Arrow functions ignore all of these and use lexical <code>this</code>.</p>
+      <div class="callout warn">In modern code <code>this</code> is <code>undefined</code> far more often than <code>window</code> for a bare call — ES modules and class bodies are <b>implicitly strict</b>.</div>
 <pre><span class="k">const</span> obj = {
   name: <span class="s">'API'</span>,
   regular() { <span class="k">return</span> <span class="k">this</span>.name; },     <span class="c">// 'API' — called as obj.regular()</span>
-  arrow:  () =&gt; <span class="k">this</span>.name,             <span class="c">// undefined — this is outer scope</span>
+  arrow:  () =&gt; <span class="k">this</span>.name,             <span class="c">// NOT obj — 'this' is inherited from where the object was defined</span>
 };
 obj.<span class="f">regular</span>(); <span class="c">// 'API'</span>
 
@@ -343,7 +372,7 @@ obj.<span class="f">regular</span>(); <span class="c">// 'API'</span>
     <!-- 13 -->
     <section id="async">
       <div class="sec-head"><span class="num">13</span><h2>async / await</h2></div>
-      <p><code>async/await</code> is syntactic sugar over promises that lets asynchronous code read like synchronous code. An <code>async</code> function always returns a promise; <code>await</code> pauses the function (not the thread) until the awaited promise settles.</p>
+      <p><code>async/await</code> is syntactic sugar over promises that lets asynchronous code read like synchronous code. An <code>async</code> function always returns a promise; <code>await</code> pauses the function (not the thread) until the awaited promise settles. Under the hood, <code>await</code> wraps the rest of the function as a <code>.then</code> callback — the continuation runs as a <strong>microtask</strong>, and control returns synchronously to the caller up to that point. An unhandled rejection from an <code>await</code> rejects the function's returned promise.</p>
 <pre><span class="k">async</span> <span class="k">function</span> <span class="f">loadProfile</span>(id) {
   <span class="k">try</span> {
     <span class="k">const</span> user  = <span class="k">await</span> <span class="f">fetchUser</span>(id);       <span class="c">// waits, then continues</span>
@@ -480,7 +509,7 @@ deep.nested.count = <span class="n">5</span>;
       <table>
         <tr><th>Method</th><th>Depth</th><th>Notes</th></tr>
         <tr><td><code>{...obj}</code>, <code>Object.assign</code>, <code>slice</code></td><td>Shallow</td><td>Fast; nested refs shared</td></tr>
-        <tr><td><code>structuredClone(obj)</code></td><td>Deep</td><td>Built-in; handles Dates/Maps/Sets; no functions</td></tr>
+        <tr><td><code>structuredClone(obj)</code></td><td>Deep</td><td>Built-in; handles Dates/Maps/Sets &amp; circular refs; <b>throws</b> on functions/DOM nodes/class instances</td></tr>
         <tr><td><code>JSON.parse(JSON.stringify())</code></td><td>Deep</td><td>Drops functions, <code>undefined</code>, turns Dates to strings</td></tr>
         <tr><td>Lodash <code>cloneDeep</code></td><td>Deep</td><td>Most robust; external dependency</td></tr>
       </table>
@@ -540,6 +569,7 @@ btn3.<span class="f">addEventListener</span>(<span class="s">"click"</span>, han
 });</pre>
       <p class="codetitle">Output — clicking any &lt;li&gt;</p>
 <pre>Apple      <span class="c">// or "Mango", or "Orange" — whichever was clicked</span></pre>
+      <div class="callout warn"><b><code>event.target</code> vs <code>event.currentTarget</code></b> — the #1 delegation bug. <code>target</code> is the element actually clicked (the <code>&lt;li&gt;</code>); <code>currentTarget</code> is the element the listener is on (the <code>&lt;ul&gt;</code>). Use <code>e.target.closest('li')</code> to handle clicks on nested children inside the <code>&lt;li&gt;</code>.</div>
 
       <h3>Event Capturing</h3>
       <p>Pass <code>true</code> (or <code>{ capture: true }</code>) as the third argument to listen during the <strong>capturing</strong> phase instead — now ancestors fire <em>before</em> the target, top-down.</p>
