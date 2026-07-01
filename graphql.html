@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GraphQL — Deep Dive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SD <span>Notes</span></div>
+  <nav class="navlinks">
+    <a href="index.html">Home</a>
+    <a href="javascript.html">JavaScript</a>
+    <a href="react.html">React</a>
+    <a href="nextjs.html">Next.js</a>
+    <a href="node.html">Node.js</a>
+    <a href="auth.html">Auth</a>
+    <a href="database.html">Database</a>
+    <a href="backend.html">Backend</a>
+    <a href="graphql.html" class="active">GraphQL</a>
+    <a href="docker.html">Docker</a>
+    <a href="htmlcss.html">HTML/CSS</a>
+    <a href="problems.html">Problems</a>
+    <a href="topics.html">All Topics</a>
+  </nav>
+  <input class="search" id="search" type="text" placeholder="Filter… (press /)" autocomplete="off">
+  <button class="printbtn" onclick="window.print()">Print / PDF</button>
+</div>
+
+<div class="layout">
+  <nav class="toc">
+    <a href="#what">1 · What is GraphQL</a>
+    <a href="#vsrest">2 · GraphQL vs REST</a>
+    <a href="#schema">3 · Schema &amp; Type System</a>
+    <a href="#queries">4 · Queries</a>
+    <a href="#mutations">5 · Mutations</a>
+    <a href="#subscriptions">6 · Subscriptions</a>
+    <a href="#resolvers">7 · Resolvers</a>
+    <a href="#varfragdir">8 · Variables, Fragments, Directives</a>
+    <a href="#nplus1">9 · N+1 Problem &amp; DataLoader</a>
+    <a href="#caching">10 · Caching</a>
+    <a href="#errors">11 · Errors &amp; Auth</a>
+    <a href="#server">12 · Building a Server</a>
+    <a href="#faq">13 · Interview Q&amp;A</a>
+  </nav>
+
+  <main class="content">
+    <div class="pagehead">
+      <h1>GraphQL — Deep Dive</h1>
+      <p class="lead">A query language for APIs and a runtime for fulfilling those queries — one endpoint, a typed schema, and clients that ask for exactly the data they need.</p>
+    </div>
+
+    <!-- 1 -->
+    <section id="what">
+      <div class="sec-head"><span class="num">01</span><h2>What is GraphQL</h2></div>
+      <p><strong>GraphQL</strong> is a <em>query language for your API</em> and a server-side runtime that executes those queries against a <strong>strongly-typed schema</strong>. Instead of many REST endpoints, a GraphQL API exposes <strong>a single endpoint</strong> (usually <code>POST /graphql</code>); the client sends a query describing exactly which fields it wants, and gets back JSON in the same shape.</p>
+      <table>
+        <tr><th>Core idea</th><th>Meaning</th></tr>
+        <tr><td>Single endpoint</td><td>All operations go through one URL — the query itself says what you want</td></tr>
+        <tr><td>Client-specified fields</td><td>The client picks the exact fields → no over-fetching, no under-fetching</td></tr>
+        <tr><td>Strongly typed</td><td>A <span class="term">schema</span> defines every type and field; queries are validated before running</td></tr>
+        <tr><td>Hierarchical</td><td>Queries mirror the shape of the response and follow relationships (graph traversal)</td></tr>
+        <tr><td>Introspective</td><td>The schema can be queried itself → powers tooling, autocomplete, docs</td></tr>
+      </table>
+<pre><span class="c"># the client asks for exactly these fields…</span>
+<span class="k">query</span> {
+  user(id: <span class="s">"1"</span>) {
+    name
+    email
+    posts {
+      title
+    }
+  }
+}</pre>
+<pre><span class="c">// …and gets back JSON in the same shape</span>
+{
+  <span class="s">"data"</span>: {
+    <span class="s">"user"</span>: {
+      <span class="s">"name"</span>: <span class="s">"Ada"</span>,
+      <span class="s">"email"</span>: <span class="s">"ada@x.com"</span>,
+      <span class="s">"posts"</span>: [{ <span class="s">"title"</span>: <span class="s">"Hello"</span> }]
+    }
+  }
+}</pre>
+      <div class="callout">Interview line: "GraphQL gives the <b>client</b> control over the response shape through one typed endpoint — solving REST's over/under-fetching, at the cost of moving complexity (caching, rate limiting, query cost) to the server."</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="vsrest">
+      <div class="sec-head"><span class="num">02</span><h2>GraphQL vs REST</h2></div>
+      <table>
+        <tr><th></th><th>REST</th><th>GraphQL</th></tr>
+        <tr><td>Endpoints</td><td>Many (one per resource)</td><td>One (<code>/graphql</code>)</td></tr>
+        <tr><td>Data shape</td><td>Server decides the payload</td><td>Client decides the fields</td></tr>
+        <tr><td>Over/under-fetching</td><td>Common (fixed payloads)</td><td>Avoided (ask for exact fields)</td></tr>
+        <tr><td>Multiple resources</td><td>Several round-trips</td><td>One request, nested</td></tr>
+        <tr><td>Versioning</td><td>URL versions (<code>/v2</code>)</td><td>Evolve schema; deprecate fields</td></tr>
+        <tr><td>Caching</td><td>Easy — HTTP caching on GET URLs</td><td>Harder — POST + dynamic queries (needs client/normalized cache)</td></tr>
+        <tr><td>Error handling</td><td>HTTP status codes</td><td>Usually <code>200 OK</code> + <code>errors[]</code> in body</td></tr>
+        <tr><td>File upload / binary</td><td>Native</td><td>Needs an extension (multipart spec)</td></tr>
+      </table>
+      <div class="callout">The classic REST pain GraphQL fixes: to render a profile you might hit <code>/users/1</code>, <code>/users/1/posts</code>, and <code>/users/1/followers</code> (3 round-trips, each returning fields you don't need). GraphQL fetches all three, trimmed to the fields you want, in <b>one request</b>.</div>
+      <div class="callout warn">GraphQL is not automatically "better." You <b>give up</b> free HTTP caching, and you take on new concerns: <b>query cost / depth limiting</b> (a malicious deeply-nested query can be expensive) and the <b>N+1</b> problem. REST is often the simpler choice for public, cache-heavy, resource-shaped APIs.</div>
+    </section>
+
+    <!-- 3 -->
+    <section id="schema">
+      <div class="sec-head"><span class="num">03</span><h2>Schema &amp; Type System</h2></div>
+      <p>The <strong>schema</strong> is the contract. It's written in <span class="term">SDL</span> (Schema Definition Language) and defines every type, field, and operation. Three special <strong>root types</strong> are the entry points: <code>Query</code> (reads), <code>Mutation</code> (writes), and <code>Subscription</code> (live updates).</p>
+<pre><span class="c"># scalar &amp; object types</span>
+<span class="k">type</span> <span class="f">User</span> {
+  id: <span class="f">ID</span>!            <span class="c"># ! = non-null (required)</span>
+  name: <span class="f">String</span>!
+  email: <span class="f">String</span>!
+  age: <span class="f">Int</span>            <span class="c"># nullable (no !)</span>
+  posts: [<span class="f">Post</span>!]!      <span class="c"># non-null list of non-null Posts</span>
+}
+
+<span class="k">type</span> <span class="f">Post</span> {
+  id: <span class="f">ID</span>!
+  title: <span class="f">String</span>!
+  author: <span class="f">User</span>!
+}
+
+<span class="c"># root types = entry points</span>
+<span class="k">type</span> <span class="f">Query</span> {
+  user(id: <span class="f">ID</span>!): <span class="f">User</span>
+  users: [<span class="f">User</span>!]!
+}
+
+<span class="k">type</span> <span class="f">Mutation</span> {
+  createUser(input: <span class="f">CreateUserInput</span>!): <span class="f">User</span>!
+}</pre>
+      <table>
+        <tr><th>Building block</th><th>Purpose</th></tr>
+        <tr><td><b>Scalars</b></td><td>Leaf values: <code>Int</code>, <code>Float</code>, <code>String</code>, <code>Boolean</code>, <code>ID</code> (+ custom, e.g. <code>DateTime</code>)</td></tr>
+        <tr><td><b>Object type</b></td><td>A named set of fields (<code>User</code>, <code>Post</code>)</td></tr>
+        <tr><td><b>Non-null</b> <code>!</code></td><td>Field/arg can never be null</td></tr>
+        <tr><td><b>List</b> <code>[T]</code></td><td>An array of <code>T</code></td></tr>
+        <tr><td><b>enum</b></td><td>A fixed set of values (<code>enum Role { ADMIN USER }</code>)</td></tr>
+        <tr><td><b>input</b></td><td>An object type used <em>as an argument</em> (mutations take <code>input</code> types)</td></tr>
+        <tr><td><b>interface</b></td><td>Shared fields other types implement</td></tr>
+        <tr><td><b>union</b></td><td>A value that could be one of several types (<code>SearchResult = User | Post</code>)</td></tr>
+      </table>
+      <div class="callout">Read the type modifiers inside-out: <code>[Post!]!</code> = "a non-null list, whose every element is a non-null <code>Post</code>." So the list is never <code>null</code> (worst case <code>[]</code>), and it never contains a <code>null</code> element.</div>
+    </section>
+
+    <!-- 4 -->
+    <section id="queries">
+      <div class="sec-head"><span class="num">04</span><h2>Queries</h2></div>
+      <p>A <strong>query</strong> reads data. You select fields; for object fields you drill into a nested selection set. Fields can take <strong>arguments</strong>.</p>
+<pre><span class="c"># named query with an argument</span>
+<span class="k">query</span> <span class="f">GetUser</span> {
+  user(id: <span class="s">"1"</span>) {
+    name
+    posts {
+      title
+      author { name }      <span class="c"># graph traversal</span>
+    }
+  }
+}
+
+<span class="c"># fetch several things in one round-trip</span>
+<span class="k">query</span> {
+  me { name }
+  featured: posts(limit: <span class="n">3</span>) { title }   <span class="c"># "featured" is an alias</span>
+}</pre>
+      <table>
+        <tr><th>Term</th><th>Meaning</th></tr>
+        <tr><td><b>Operation</b></td><td><code>query</code> / <code>mutation</code> / <code>subscription</code> — plus an optional name</td></tr>
+        <tr><td><b>Field</b></td><td>A unit of data you request</td></tr>
+        <tr><td><b>Selection set</b></td><td>The <code>{ … }</code> block choosing which sub-fields to return</td></tr>
+        <tr><td><b>Argument</b></td><td>Parameter on a field: <code>user(id: "1")</code></td></tr>
+        <tr><td><b>Alias</b></td><td>Rename a field in the response (needed when querying the same field twice)</td></tr>
+      </table>
+      <div class="callout">Every scalar you want must be listed explicitly — there is no <code>SELECT *</code>. Asking for an object field without a selection set (or asking for a scalar <em>with</em> one) is a validation error caught before execution.</div>
+    </section>
+
+    <!-- 5 -->
+    <section id="mutations">
+      <div class="sec-head"><span class="num">05</span><h2>Mutations</h2></div>
+      <p>A <strong>mutation</strong> writes data (create/update/delete). Syntactically it's just an operation type — the convention is: mutations change state, queries don't. A mutation typically takes an <code>input</code> type and <em>returns the affected object</em>, so the client can update its cache without a second request.</p>
+<pre><span class="c"># schema</span>
+<span class="k">input</span> <span class="f">CreateUserInput</span> {
+  name: <span class="f">String</span>!
+  email: <span class="f">String</span>!
+}
+<span class="k">type</span> <span class="f">Mutation</span> {
+  createUser(input: <span class="f">CreateUserInput</span>!): <span class="f">User</span>!
+  deleteUser(id: <span class="f">ID</span>!): <span class="f">Boolean</span>!
+}
+
+<span class="c"># operation (with a variable — see §8)</span>
+<span class="k">mutation</span> <span class="f">CreateUser</span>($input: <span class="f">CreateUserInput</span>!) {
+  createUser(input: $input) {
+    id            <span class="c"># return the new object's fields</span>
+    name
+  }
+}</pre>
+      <div class="callout"><b>Top-level mutation fields run in series</b>, left to right (queries run in parallel). This guarantees that two writes in one request don't race each other. Nested selection sets under each mutation still resolve in parallel.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="subscriptions">
+      <div class="sec-head"><span class="num">06</span><h2>Subscriptions</h2></div>
+      <p>A <strong>subscription</strong> is a long-lived operation for <em>real-time</em> data — the server pushes a new result to the client every time an event happens. It's typically implemented over <strong>WebSockets</strong> (queries/mutations use plain HTTP).</p>
+<pre><span class="k">type</span> <span class="f">Subscription</span> {
+  messageAdded(roomId: <span class="f">ID</span>!): <span class="f">Message</span>!
+}
+
+<span class="c"># client subscribes; server pushes on each new message</span>
+<span class="k">subscription</span> {
+  messageAdded(roomId: <span class="s">"42"</span>) {
+    id
+    text
+    author { name }
+  }
+}</pre>
+      <div class="callout">Use subscriptions for genuinely live features — chat, notifications, live scores. For occasional updates, <b>polling</b> a query is simpler and cheaper than maintaining WebSocket infrastructure and a pub/sub backend (e.g. Redis).</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="resolvers">
+      <div class="sec-head"><span class="num">07</span><h2>Resolvers</h2></div>
+      <p>A <strong>resolver</strong> is the function that produces the value for a field. The schema says <em>what</em> exists; resolvers say <em>how</em> to fetch it. GraphQL walks the query tree and calls a resolver per field. Every resolver has the same signature:</p>
+<pre>fieldResolver(<span class="f">parent</span>, <span class="f">args</span>, <span class="f">context</span>, <span class="f">info</span>)</pre>
+      <table>
+        <tr><th>Arg</th><th>What it is</th></tr>
+        <tr><td><b>parent</b> (root)</td><td>The value returned by the parent field's resolver</td></tr>
+        <tr><td><b>args</b></td><td>The arguments passed to this field (<code>{ id: "1" }</code>)</td></tr>
+        <tr><td><b>context</b></td><td>Per-request shared object — auth/user, DB clients, DataLoaders</td></tr>
+        <tr><td><b>info</b></td><td>AST + metadata about the execution (which fields were requested)</td></tr>
+      </table>
+<pre><span class="k">const</span> resolvers = {
+  <span class="f">Query</span>: {
+    user: (_parent, { id }, ctx) =&gt; ctx.db.users.<span class="f">findById</span>(id),
+  },
+  <span class="f">User</span>: {
+    <span class="c">// resolves User.posts; parent is the User object</span>
+    posts: (user, _args, ctx) =&gt; ctx.db.posts.<span class="f">findByAuthor</span>(user.id),
+  },
+  <span class="f">Mutation</span>: {
+    createUser: (_p, { input }, ctx) =&gt; ctx.db.users.<span class="f">create</span>(input),
+  },
+};</pre>
+      <div class="callout">If you <b>don't</b> write a resolver for a field, GraphQL uses the <b>default resolver</b>: it reads the property of the same name off <code>parent</code> (<code>parent.name</code>). That's why scalar fields on an object usually need no explicit resolver — only relationships and computed fields do.</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="varfragdir">
+      <div class="sec-head"><span class="num">08</span><h2>Variables, Fragments &amp; Directives</h2></div>
+      <h3>Variables</h3>
+      <p>Never string-concatenate values into a query. Declare <strong>variables</strong> ($-prefixed, typed) and pass them separately — safer and cacheable.</p>
+<pre><span class="k">query</span> <span class="f">GetUser</span>($id: <span class="f">ID</span>!) {
+  user(id: $id) { name }
+}
+<span class="c">// variables sent alongside the query:</span>
+{ <span class="s">"id"</span>: <span class="s">"1"</span> }</pre>
+      <h3>Fragments</h3>
+      <p>A <strong>fragment</strong> is a reusable named selection set — DRY for fields you request in several places.</p>
+<pre><span class="k">fragment</span> <span class="f">UserFields</span> <span class="k">on</span> <span class="f">User</span> {
+  id
+  name
+  email
+}
+<span class="k">query</span> {
+  me   { ...<span class="f">UserFields</span> }
+  user(id: <span class="s">"2"</span>) { ...<span class="f">UserFields</span> }
+}</pre>
+      <h3>Directives</h3>
+      <table>
+        <tr><th>Directive</th><th>Effect</th></tr>
+        <tr><td><code>@include(if: Boolean)</code></td><td>Include the field only if true</td></tr>
+        <tr><td><code>@skip(if: Boolean)</code></td><td>Skip the field if true</td></tr>
+        <tr><td><code>@deprecated(reason: …)</code></td><td>Marks a schema field deprecated (schema-side)</td></tr>
+      </table>
+<pre><span class="k">query</span> <span class="f">GetUser</span>($id: <span class="f">ID</span>!, $withPosts: <span class="f">Boolean</span>!) {
+  user(id: $id) {
+    name
+    posts <span class="k">@include</span>(if: $withPosts) { title }
+  }
+}</pre>
+    </section>
+
+    <!-- 9 -->
+    <section id="nplus1">
+      <div class="sec-head"><span class="num">09</span><h2>The N+1 Problem &amp; DataLoader</h2></div>
+      <p>The <strong>N+1 problem</strong> is GraphQL's most-asked performance question. Fetching a list of N users (1 query) then resolving each user's <code>posts</code> individually fires <strong>N more queries</strong> — 1 + N total. Nested lists make it worse.</p>
+<pre><span class="c"># this query…</span>
+<span class="k">query</span> { users { name posts { title } } }
+<span class="c"># …naively runs:
+#   1 query  → get all users
+#   N queries → get posts, once per user   ← N+1 !</span></pre>
+      <p>The fix is <strong>batching + caching</strong> with <span class="term">DataLoader</span>. Instead of querying immediately, each <code>posts</code> resolver hands its <code>userId</code> to a loader; DataLoader collects all the IDs from the current tick and fires <strong>one</strong> batched query (<code>WHERE user_id IN (…)</code>), then hands each resolver its slice.</p>
+<pre><span class="k">const</span> postLoader = <span class="k">new</span> <span class="f">DataLoader</span>(<span class="k">async</span> (userIds) =&gt; {
+  <span class="k">const</span> posts = <span class="k">await</span> db.posts.<span class="f">findByAuthors</span>(userIds); <span class="c">// ONE query, IN (...)</span>
+  <span class="c">// must return results in the SAME order as userIds</span>
+  <span class="k">return</span> userIds.<span class="f">map</span>(id =&gt; posts.<span class="f">filter</span>(p =&gt; p.authorId === id));
+});
+
+<span class="c">// resolver just asks the loader — it batches under the hood</span>
+<span class="f">User</span>: { posts: (user, _a, ctx) =&gt; ctx.postLoader.<span class="f">load</span>(user.id) }</pre>
+      <div class="callout warn">Create DataLoaders <b>per request</b> (put them on <code>context</code>), not globally — their cache must not leak data between users. The batch function must return an array <b>the same length and order</b> as the input keys.</div>
+      <div class="callout">Other N+1 mitigations: <b>join / prefetch</b> in the parent resolver, or push selection-aware fetching so a single SQL query pulls what the query needs. DataLoader is the standard because it works regardless of query shape.</div>
+    </section>
+
+    <!-- 10 -->
+    <section id="caching">
+      <div class="sec-head"><span class="num">10</span><h2>Caching</h2></div>
+      <p>Because queries are <code>POST</code> requests with dynamic bodies, GraphQL <em>can't</em> lean on HTTP/URL caching the way REST does. Caching moves elsewhere:</p>
+      <table>
+        <tr><th>Layer</th><th>How</th></tr>
+        <tr><td><b>Client normalized cache</b></td><td>Apollo Client / Relay store objects by <code>__typename</code> + <code>id</code>, so a field fetched once is reused everywhere</td></tr>
+        <tr><td><b>Persisted queries + GET</b></td><td>Send a query <em>hash</em> instead of the text → cacheable via CDN/GET (APQ)</td></tr>
+        <tr><td><b>Server field cache</b></td><td>Cache expensive resolvers in Redis; DataLoader gives per-request de-duplication</td></tr>
+        <tr><td><b>@cacheControl hints</b></td><td>Schema hints let a gateway cache responses with a TTL</td></tr>
+      </table>
+      <div class="callout">Stable object identity (a global <code>id</code> + <code>__typename</code>) is what makes client caches work — it's why exposing an <code>id</code> on your types matters more in GraphQL than in REST.</div>
+    </section>
+
+    <!-- 11 -->
+    <section id="errors">
+      <div class="sec-head"><span class="num">11</span><h2>Errors &amp; Auth</h2></div>
+      <h3>Errors</h3>
+      <p>A GraphQL response has two top-level keys: <code>data</code> and <code>errors</code>. A request usually returns <strong>HTTP 200</strong> even when a field failed — the failure shows up in <code>errors[]</code>, and the failed field is <code>null</code> in <code>data</code> (<strong>partial success</strong> is normal).</p>
+<pre>{
+  <span class="s">"data"</span>: { <span class="s">"user"</span>: <span class="k">null</span> },
+  <span class="s">"errors"</span>: [{
+    <span class="s">"message"</span>: <span class="s">"Not authorized"</span>,
+    <span class="s">"path"</span>: [<span class="s">"user"</span>],
+    <span class="s">"extensions"</span>: { <span class="s">"code"</span>: <span class="s">"FORBIDDEN"</span> }
+  }]
+}</pre>
+      <p>Because there's no HTTP status to lean on, put a machine-readable code in <code>extensions.code</code> (e.g. <code>UNAUTHENTICATED</code>, <code>FORBIDDEN</code>, <code>BAD_USER_INPUT</code>).</p>
+      <h3>Authentication &amp; Authorization</h3>
+      <table>
+        <tr><th>Concern</th><th>Where it lives</th></tr>
+        <tr><td><b>AuthN</b> (who are you)</td><td>Validate the token in HTTP middleware; put <code>user</code> on <code>context</code></td></tr>
+        <tr><td><b>AuthZ</b> (what can you do)</td><td>Check permissions <em>inside resolvers</em> (or via schema directives like <code>@auth</code>)</td></tr>
+      </table>
+      <div class="callout warn">GraphQL has <b>no built-in auth</b> — you add it. Also add <b>query depth/complexity limits</b> and <b>rate limiting</b>: one endpoint accepting arbitrary nested queries is a DoS vector without them.</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="server">
+      <div class="sec-head"><span class="num">12</span><h2>Building a Server (Node)</h2></div>
+      <p>A minimal <strong>Apollo Server</strong>: define the schema (<code>typeDefs</code>), provide <code>resolvers</code>, and build a per-request <code>context</code>.</p>
+<pre><span class="k">import</span> { ApolloServer } <span class="k">from</span> <span class="s">'@apollo/server'</span>;
+<span class="k">import</span> { startStandaloneServer } <span class="k">from</span> <span class="s">'@apollo/server/standalone'</span>;
+
+<span class="k">const</span> typeDefs = <span class="s">`
+  type User { id: ID!  name: String! }
+  type Query { user(id: ID!): User }
+`</span>;
+
+<span class="k">const</span> resolvers = {
+  <span class="f">Query</span>: { user: (_p, { id }, ctx) =&gt; ctx.db.<span class="f">getUser</span>(id) },
+};
+
+<span class="k">const</span> server = <span class="k">new</span> <span class="f">ApolloServer</span>({ typeDefs, resolvers });
+
+<span class="k">const</span> { url } = <span class="k">await</span> <span class="f">startStandaloneServer</span>(server, {
+  <span class="c">// context runs per request → auth + loaders live here</span>
+  context: <span class="k">async</span> ({ req }) =&gt; ({
+    user: <span class="k">await</span> <span class="f">getUserFromToken</span>(req.headers.authorization),
+    db,
+    postLoader: <span class="f">makePostLoader</span>(),
+  }),
+});</pre>
+      <div class="callout">Tooling you'll hear about: <b>Apollo Server</b> (server) &amp; <b>Apollo Client</b> (React client with normalized cache), <b>GraphQL Yoga</b>, <b>Relay</b>, <b>Prisma</b> (DB layer), and schema-first vs <b>code-first</b> builders like <b>Nexus</b> / <b>TypeGraphQL</b>. <b>Apollo Federation</b> stitches many service schemas into one supergraph (microservices).</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="faq">
+      <div class="sec-head"><span class="num">13</span><h2>Interview Q&amp;A</h2></div>
+
+      <div class="qa">
+        <div class="q">What problem does GraphQL solve over REST?</div>
+        <div class="a"><p><strong>Over-fetching</strong> (endpoints return fixed payloads with fields you don't need) and <strong>under-fetching</strong> (you hit several endpoints to build one screen). With GraphQL the client requests exactly the fields it wants across related resources in <strong>one round-trip</strong> to a single endpoint, all validated against a typed schema.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Query vs Mutation vs Subscription?</div>
+        <div class="a"><p><strong>Query</strong> = read (fields resolve in parallel). <strong>Mutation</strong> = write; top-level mutation fields run <strong>in series</strong> to avoid races. <strong>Subscription</strong> = long-lived real-time stream, usually over WebSockets, where the server pushes on each event.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is a resolver and what are its arguments?</div>
+        <div class="a"><p>A function that returns the value for a single field. Signature: <code>(parent, args, context, info)</code> — <strong>parent</strong> is the resolved parent value, <strong>args</strong> the field arguments, <strong>context</strong> the per-request shared object (auth/user, DB, DataLoaders), and <strong>info</strong> the execution AST. Fields with no explicit resolver use the default resolver (<code>parent.fieldName</code>).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Explain the N+1 problem and how to fix it.</div>
+        <div class="a"><p>Resolving a list and then a nested relation per item fires 1 + N queries. Fix with <strong>DataLoader</strong>: resolvers hand keys to a loader that batches them into a single <code>IN (…)</code> query per tick and caches results — created <strong>per request</strong> on <code>context</code>. Alternatives: prefetch/join in the parent resolver.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Why is caching harder in GraphQL, and what do you do instead?</div>
+        <div class="a"><p>Queries are <code>POST</code> with dynamic bodies, so URL/HTTP caching doesn't apply. Instead you use a <strong>client-side normalized cache</strong> (Apollo/Relay keyed by <code>__typename</code>+<code>id</code>), <strong>automatic persisted queries</strong> (hash → GET → CDN), and <strong>server/resolver caching</strong> (Redis + DataLoader de-dup).</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How does error handling work?</div>
+        <div class="a"><p>A response carries both <code>data</code> and <code>errors</code>. The HTTP status is typically <strong>200</strong> even on field errors; the failed field is <code>null</code> and an entry appears in <code>errors[]</code> with a <code>path</code> and an <code>extensions.code</code>. <strong>Partial success</strong> (some fields resolve, others error) is normal.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How do you secure a GraphQL API?</div>
+        <div class="a"><p>Authenticate in HTTP middleware and put the user on <code>context</code>; authorize <strong>inside resolvers</strong> or with schema directives. Add <strong>query depth &amp; complexity limits</strong>, <strong>rate limiting</strong>, and disable/lock down <strong>introspection</strong> in production — a single endpoint taking arbitrary nested queries is otherwise a DoS surface.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What are the downsides of GraphQL?</div>
+        <div class="a"><p>Harder caching, added server complexity (resolvers, DataLoaders, cost analysis), the N+1 trap, weaker fit for file uploads/binary, and easy-to-write expensive queries. For simple, cache-heavy, resource-shaped public APIs, REST is often the better choice.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Schema-first vs code-first?</div>
+        <div class="a"><p><strong>Schema-first</strong>: write SDL by hand, then implement matching resolvers (clear contract, can drift from code). <strong>Code-first</strong>: define types in code (Nexus, TypeGraphQL) and generate the SDL (types stay in sync, less duplication). Both produce the same executable schema.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is introspection?</div>
+        <div class="a"><p>GraphQL lets you query the schema itself (<code>__schema</code>, <code>__type</code>) to discover every type and field. It powers autocomplete, GraphiQL/Playground, and codegen — but should generally be <strong>disabled in production</strong> so you don't hand attackers a full map of your API.</p></div>
+      </div>
+
+    </section>
+
+    <div id="noresult">No topics match your filter.</div>
+  </main>
+</div>
+
+<footer>GraphQL deep dive · part of the SD Notes set · use <code>/</code> to filter, Print for PDF.</footer>
+
+<script src="filter.js"></script>
+</body>
+</html>

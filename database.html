@@ -19,6 +19,7 @@
     <a href="auth.html">Auth</a>
     <a href="database.html" class="active">Database</a>
     <a href="backend.html">Backend</a>
+    <a href="graphql.html">GraphQL</a>
     <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html">Problems</a>
@@ -34,15 +35,19 @@
     <a href="#sql">2 · SQL Basics</a>
     <a href="#keys">3 · Keys & Relationships</a>
     <a href="#joins">4 · Joins</a>
-    <a href="#acid">5 · ACID & Transactions</a>
-    <a href="#normal">6 · Normalization</a>
-    <a href="#nosql">7 · NoSQL Types</a>
-    <a href="#mongo">8 · MongoDB</a>
-    <a href="#aggregation">9 · Aggregation</a>
-    <a href="#indexing">10 · Indexing</a>
-    <a href="#redis">11 · Redis</a>
-    <a href="#caching">12 · Caching with Redis</a>
-    <a href="#choose">13 · Choosing a Database</a>
+    <a href="#advjoins">5 · Self, Cross & Set Ops</a>
+    <a href="#subq">6 · Subqueries & CTEs</a>
+    <a href="#window">7 · Window Functions</a>
+    <a href="#sqlq">8 · SQL Query Questions</a>
+    <a href="#acid">9 · ACID & Transactions</a>
+    <a href="#normal">10 · Normalization</a>
+    <a href="#nosql">11 · NoSQL Types</a>
+    <a href="#mongo">12 · MongoDB</a>
+    <a href="#aggregation">13 · Aggregation</a>
+    <a href="#indexing">14 · Indexing</a>
+    <a href="#redis">15 · Redis</a>
+    <a href="#caching">16 · Caching with Redis</a>
+    <a href="#choose">17 · Choosing a Database</a>
   </nav>
 
   <main class="content">
@@ -171,8 +176,162 @@
     </section>
 
     <!-- 5 -->
+    <section id="advjoins">
+      <div class="sec-head"><span class="num">05</span><h2>Self, Cross &amp; Set Operations</h2></div>
+      <p>Beyond the four core joins, a few more combining tools come up constantly in interviews.</p>
+      <h3>Self join</h3>
+      <p>A table joined <strong>to itself</strong> — used for hierarchies (employee → manager) or comparing rows within one table. You must use <strong>aliases</strong> to tell the two copies apart.</p>
+<pre><span class="c">-- each employee with their manager's name (same table twice)</span>
+<span class="k">SELECT</span> e.name <span class="k">AS</span> employee, m.name <span class="k">AS</span> manager
+<span class="k">FROM</span> employees e
+<span class="k">LEFT JOIN</span> employees m <span class="k">ON</span> e.manager_id = m.id;</pre>
+      <h3>Cross join</h3>
+      <p>Returns the <strong>Cartesian product</strong> — every row of A paired with every row of B (<code>m × n</code> rows). No <code>ON</code> clause. Useful for generating combinations; accidental cross joins (forgetting the <code>ON</code>) are a classic bug.</p>
+<pre><span class="k">SELECT</span> s.name, c.name
+<span class="k">FROM</span> sizes s
+<span class="k">CROSS JOIN</span> colors c;   <span class="c">-- every size × every color</span></pre>
+      <h3>Set operations</h3>
+      <p>These combine the <em>results of two queries</em> (which must have matching columns), stacking rows vertically — unlike joins, which combine columns horizontally.</p>
+      <table>
+        <tr><th>Operator</th><th>Returns</th></tr>
+        <tr><td><b>UNION</b></td><td>Rows in either query, <b>duplicates removed</b> (does a sort/dedupe)</td></tr>
+        <tr><td><b>UNION ALL</b></td><td>Rows in either query, <b>keeps duplicates</b> — faster (no dedupe)</td></tr>
+        <tr><td><b>INTERSECT</b></td><td>Only rows present in <b>both</b> queries</td></tr>
+        <tr><td><b>EXCEPT</b> (MINUS)</td><td>Rows in the first query but <b>not</b> the second</td></tr>
+      </table>
+<pre><span class="k">SELECT</span> email <span class="k">FROM</span> customers
+<span class="k">UNION</span>
+<span class="k">SELECT</span> email <span class="k">FROM</span> subscribers;   <span class="c">-- unique emails across both</span></pre>
+      <div class="callout">Reach for <b>UNION ALL</b> unless you actually need duplicates removed — <code>UNION</code> pays for an extra dedupe pass.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="subq">
+      <div class="sec-head"><span class="num">06</span><h2>Subqueries &amp; CTEs</h2></div>
+      <p>A <strong>subquery</strong> is a query nested inside another. It can appear in <code>SELECT</code>, <code>FROM</code>, or <code>WHERE</code>.</p>
+      <table>
+        <tr><th>Type</th><th>Meaning</th></tr>
+        <tr><td><b>Scalar</b></td><td>Returns a single value — usable anywhere a value is expected</td></tr>
+        <tr><td><b>Multi-row</b></td><td>Returns a set — used with <code>IN</code>, <code>ANY</code>, <code>ALL</code></td></tr>
+        <tr><td><b>Correlated</b></td><td>References the outer query → re-runs per outer row (can be slow)</td></tr>
+      </table>
+<pre><span class="c">-- IN subquery: users who have placed an order</span>
+<span class="k">SELECT</span> name <span class="k">FROM</span> users
+<span class="k">WHERE</span> id <span class="k">IN</span> (<span class="k">SELECT</span> user_id <span class="k">FROM</span> orders);
+
+<span class="c">-- correlated + EXISTS (often faster than IN for existence checks)</span>
+<span class="k">SELECT</span> u.name <span class="k">FROM</span> users u
+<span class="k">WHERE</span> <span class="k">EXISTS</span> (
+  <span class="k">SELECT</span> <span class="n">1</span> <span class="k">FROM</span> orders o <span class="k">WHERE</span> o.user_id = u.id
+);</pre>
+      <h3>CTEs (Common Table Expressions)</h3>
+      <p>A <strong>CTE</strong> is a named temporary result set defined with <code>WITH</code>, available for the rest of the query. It makes complex queries readable (vs deeply nested subqueries) and can be <strong>recursive</strong> (great for trees/hierarchies).</p>
+<pre><span class="c">-- WITH makes the intent clear and reusable</span>
+<span class="k">WITH</span> paid_orders <span class="k">AS</span> (
+  <span class="k">SELECT</span> user_id, <span class="f">SUM</span>(total) <span class="k">AS</span> spent
+  <span class="k">FROM</span> orders
+  <span class="k">WHERE</span> status = <span class="s">'paid'</span>
+  <span class="k">GROUP BY</span> user_id
+)
+<span class="k">SELECT</span> u.name, p.spent
+<span class="k">FROM</span> users u
+<span class="k">JOIN</span> paid_orders p <span class="k">ON</span> p.user_id = u.id
+<span class="k">WHERE</span> p.spent &gt; <span class="n">1000</span>;</pre>
+      <div class="callout">CTE vs subquery: they're often interchangeable, but a CTE is named, can be referenced multiple times, and reads top-to-bottom. Use a <b>recursive CTE</b> (<code>WITH RECURSIVE</code>) to walk an org chart or category tree.</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="window">
+      <div class="sec-head"><span class="num">07</span><h2>Window Functions</h2></div>
+      <p>A <strong>window function</strong> computes across a set of rows <em>related to the current row</em> — but, unlike <code>GROUP BY</code>, it <strong>does not collapse rows</strong>. Every row is kept; the function just adds a computed column. Defined with <code>OVER (…)</code>.</p>
+      <table>
+        <tr><th>Function</th><th>Gives</th></tr>
+        <tr><td><b>ROW_NUMBER()</b></td><td>Unique sequential number (1,2,3…)</td></tr>
+        <tr><td><b>RANK()</b></td><td>Rank with gaps after ties (1,1,3)</td></tr>
+        <tr><td><b>DENSE_RANK()</b></td><td>Rank with no gaps (1,1,2)</td></tr>
+        <tr><td><b>SUM/AVG() OVER</b></td><td>Running totals / moving averages</td></tr>
+        <tr><td><b>LAG() / LEAD()</b></td><td>Value from the previous / next row</td></tr>
+      </table>
+<pre><span class="c">-- rank employees by salary WITHIN each department, keeping every row</span>
+<span class="k">SELECT</span>
+  name, department, salary,
+  <span class="f">RANK</span>() <span class="k">OVER</span> (<span class="k">PARTITION BY</span> department <span class="k">ORDER BY</span> salary <span class="k">DESC</span>) <span class="k">AS</span> dept_rank
+<span class="k">FROM</span> employees;
+
+<span class="c">-- running total of order amounts over time</span>
+<span class="k">SELECT</span>
+  created_at, total,
+  <span class="f">SUM</span>(total) <span class="k">OVER</span> (<span class="k">ORDER BY</span> created_at) <span class="k">AS</span> running_total
+<span class="k">FROM</span> orders;</pre>
+      <div class="callout"><b>PARTITION BY</b> is like <code>GROUP BY</code> for the window (resets the calculation per group); <b>ORDER BY</b> inside <code>OVER</code> defines row order for running/ranking functions. Window functions are the clean way to answer "top N per group" and "compare a row to its group."</div>
+    </section>
+
+    <!-- 8 -->
+    <section id="sqlq">
+      <div class="sec-head"><span class="num">08</span><h2>Common SQL Query Questions</h2></div>
+      <p>The queries interviewers ask you to write on the spot.</p>
+
+      <div class="qa">
+        <div class="q">Find the 2nd (or Nth) highest salary</div>
+        <div class="a"><p>Cleanest with a window function; also doable with <code>LIMIT/OFFSET</code> or a correlated subquery.</p>
+<pre><span class="c">-- window function (handles ties, any N)</span>
+<span class="k">SELECT</span> <span class="k">DISTINCT</span> salary <span class="k">FROM</span> (
+  <span class="k">SELECT</span> salary,
+    <span class="f">DENSE_RANK</span>() <span class="k">OVER</span> (<span class="k">ORDER BY</span> salary <span class="k">DESC</span>) <span class="k">AS</span> rnk
+  <span class="k">FROM</span> employees
+) t <span class="k">WHERE</span> rnk = <span class="n">2</span>;
+
+<span class="c">-- simple version with LIMIT / OFFSET</span>
+<span class="k">SELECT</span> <span class="k">DISTINCT</span> salary <span class="k">FROM</span> employees
+<span class="k">ORDER BY</span> salary <span class="k">DESC</span>
+<span class="k">LIMIT</span> <span class="n">1</span> <span class="k">OFFSET</span> <span class="n">1</span>;   <span class="c">-- OFFSET N-1</span></pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Find duplicate rows</div>
+        <div class="a"><p>Group by the columns that should be unique and keep groups with a count &gt; 1.</p>
+<pre><span class="k">SELECT</span> email, <span class="f">COUNT</span>(*) <span class="k">AS</span> c
+<span class="k">FROM</span> users
+<span class="k">GROUP BY</span> email
+<span class="k">HAVING</span> <span class="f">COUNT</span>(*) &gt; <span class="n">1</span>;</pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Delete duplicates, keeping one</div>
+        <div class="a"><p>Number the duplicates per group with <code>ROW_NUMBER()</code> and delete everything after the first.</p>
+<pre><span class="k">WITH</span> ranked <span class="k">AS</span> (
+  <span class="k">SELECT</span> id,
+    <span class="f">ROW_NUMBER</span>() <span class="k">OVER</span> (<span class="k">PARTITION BY</span> email <span class="k">ORDER BY</span> id) <span class="k">AS</span> rn
+  <span class="k">FROM</span> users
+)
+<span class="k">DELETE FROM</span> users
+<span class="k">WHERE</span> id <span class="k">IN</span> (<span class="k">SELECT</span> id <span class="k">FROM</span> ranked <span class="k">WHERE</span> rn &gt; <span class="n">1</span>);</pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Find records in A with no match in B (anti-join)</div>
+        <div class="a"><p>e.g. users who never ordered. Use <code>LEFT JOIN … WHERE right IS NULL</code>, or <code>NOT EXISTS</code>.</p>
+<pre><span class="k">SELECT</span> u.name
+<span class="k">FROM</span> users u
+<span class="k">LEFT JOIN</span> orders o <span class="k">ON</span> o.user_id = u.id
+<span class="k">WHERE</span> o.id <span class="k">IS NULL</span>;</pre></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">Employees earning more than their manager</div>
+        <div class="a"><p>A self join comparing each employee's salary to their manager's.</p>
+<pre><span class="k">SELECT</span> e.name
+<span class="k">FROM</span> employees e
+<span class="k">JOIN</span> employees m <span class="k">ON</span> e.manager_id = m.id
+<span class="k">WHERE</span> e.salary &gt; m.salary;</pre></div>
+      </div>
+
+      <div class="callout warn">Gotcha interviewers love: <code>COUNT(column)</code> ignores <code>NULL</code>s while <code>COUNT(*)</code> counts every row; and any <code>NULL</code> in a <code>NOT IN (subquery)</code> makes the whole condition return no rows — prefer <code>NOT EXISTS</code>.</div>
+    </section>
+
+    <!-- 9 -->
     <section id="acid">
-      <div class="sec-head"><span class="num">05</span><h2>ACID & Transactions</h2></div>
+      <div class="sec-head"><span class="num">09</span><h2>ACID & Transactions</h2></div>
       <p>A <strong>transaction</strong> is a group of operations that succeed or fail as one unit. <strong>ACID</strong> guarantees make them reliable.</p>
       <table>
         <tr><th>Property</th><th>Meaning</th></tr>
@@ -198,9 +357,9 @@
       <div class="callout">NoSQL stores often favor <b>BASE</b> (Basically Available, Soft state, Eventual consistency) over ACID — trading strict consistency for availability and scale.</div>
     </section>
 
-    <!-- 6 -->
+    <!-- 10 -->
     <section id="normal">
-      <div class="sec-head"><span class="num">06</span><h2>Normalization</h2></div>
+      <div class="sec-head"><span class="num">10</span><h2>Normalization</h2></div>
       <p><strong>Normalization</strong> organizes tables to reduce redundancy and avoid anomalies, by splitting data into related tables.</p>
       <table>
         <tr><th>Form</th><th>Rule (simplified)</th></tr>
@@ -211,9 +370,9 @@
       <div class="callout">Trade-off: normalization removes duplication but adds joins. <b>Denormalization</b> (deliberately duplicating data) speeds reads at the cost of write complexity — common in NoSQL and analytics.</div>
     </section>
 
-    <!-- 7 -->
+    <!-- 11 -->
     <section id="nosql">
-      <div class="sec-head"><span class="num">07</span><h2>NoSQL Types</h2></div>
+      <div class="sec-head"><span class="num">11</span><h2>NoSQL Types</h2></div>
       <table>
         <tr><th>Type</th><th>Stores as</th><th>Examples</th><th>Use</th></tr>
         <tr><td>Document</td><td>JSON-like documents</td><td>MongoDB, CouchDB</td><td>Flexible records, content, catalogs</td></tr>
@@ -223,9 +382,9 @@
       </table>
     </section>
 
-    <!-- 8 -->
+    <!-- 12 -->
     <section id="mongo">
-      <div class="sec-head"><span class="num">08</span><h2>MongoDB</h2></div>
+      <div class="sec-head"><span class="num">12</span><h2>MongoDB</h2></div>
       <p><strong>MongoDB</strong> is a document database. A <strong>database</strong> holds <strong>collections</strong> (like tables), which hold <strong>documents</strong> (BSON — binary JSON).</p>
       <table>
         <tr><th>SQL</th><th>MongoDB</th></tr>
@@ -254,9 +413,9 @@ db.users.<span class="f">deleteOne</span>({ name: <span class="s">'Ada'</span> }
       </table>
     </section>
 
-    <!-- 9 -->
+    <!-- 13 -->
     <section id="aggregation">
-      <div class="sec-head"><span class="num">09</span><h2>Aggregation Pipeline</h2></div>
+      <div class="sec-head"><span class="num">13</span><h2>Aggregation Pipeline</h2></div>
       <p>MongoDB's aggregation runs documents through a <strong>pipeline</strong> of stages (like SQL's GROUP BY + more).</p>
 <pre>db.orders.<span class="f">aggregate</span>([
   { $match:   { status: <span class="s">'paid'</span> } },              <span class="c">// filter (WHERE)</span>
@@ -267,9 +426,9 @@ db.users.<span class="f">deleteOne</span>({ name: <span class="s">'Ada'</span> }
 ]);</pre>
     </section>
 
-    <!-- 10 -->
+    <!-- 14 -->
     <section id="indexing">
-      <div class="sec-head"><span class="num">10</span><h2>Indexing</h2></div>
+      <div class="sec-head"><span class="num">14</span><h2>Indexing</h2></div>
       <p>An <strong>index</strong> is a separate data structure (usually a <span class="term">B-tree</span>) that lets the DB find rows <em>without scanning the whole table</em> — like a book's index. It turns an <code>O(n)</code> full scan into an <code>O(log n)</code> lookup. (The traversal is <code>O(log n)</code>, but the DB may still do a random heap fetch per matched row — which is why a <em>covering</em> index matters, and why the planner sometimes prefers a full scan when a query returns much of the table.)</p>
       <figure class="diagram">
         <svg viewBox="0 0 560 180" role="img" aria-label="Index vs full scan" xmlns="http://www.w3.org/2000/svg">
@@ -310,9 +469,9 @@ db.users.<span class="f">createIndex</span>({ email: <span class="n">1</span> },
       <div class="callout">Use <code>EXPLAIN</code> (SQL) or <code>.explain()</code> (Mongo) to confirm a query uses an index instead of doing a full scan.</div>
     </section>
 
-    <!-- 11 -->
+    <!-- 15 -->
     <section id="redis">
-      <div class="sec-head"><span class="num">11</span><h2>Redis</h2></div>
+      <div class="sec-head"><span class="num">15</span><h2>Redis</h2></div>
       <p><strong>Redis</strong> (REmote DIctionary Server) is an <strong>in-memory key-value store</strong>. Because data lives in RAM, reads/writes are sub-millisecond — making it the go-to for caching, sessions, rate limiting, queues, and leaderboards.</p>
       <table>
         <tr><th>Data type</th><th>Use case</th></tr>
@@ -339,9 +498,9 @@ DEL   user:1</pre>
       <div class="callout">Redis is single-threaded for commands, so each operation is atomic — no race conditions on a single key. That's why <code>INCR</code> is safe for counters and rate limiters.</div>
     </section>
 
-    <!-- 12 -->
+    <!-- 16 -->
     <section id="caching">
-      <div class="sec-head"><span class="num">12</span><h2>Caching with Redis</h2></div>
+      <div class="sec-head"><span class="num">16</span><h2>Caching with Redis</h2></div>
       <p>The most common Redis pattern is <strong>cache-aside</strong>: check the cache first; on a miss, read the DB and populate the cache.</p>
 <pre><span class="k">async</span> <span class="k">function</span> <span class="f">getUser</span>(id) {
   <span class="k">const</span> key = <span class="s">`user:</span>${id}<span class="s">`</span>;
@@ -362,9 +521,9 @@ DEL   user:1</pre>
       <div class="callout warn">Always set a <b>TTL</b> and have an invalidation plan — stale cache is a classic bug. "There are only two hard things: cache invalidation and naming things."</div>
     </section>
 
-    <!-- 13 -->
+    <!-- 17 -->
     <section id="choose">
-      <div class="sec-head"><span class="num">13</span><h2>Choosing a Database</h2></div>
+      <div class="sec-head"><span class="num">17</span><h2>Choosing a Database</h2></div>
       <table>
         <tr><th>Need</th><th>Pick</th></tr>
         <tr><td>Transactions, relationships, strong consistency</td><td>SQL (PostgreSQL/MySQL)</td></tr>

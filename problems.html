@@ -19,6 +19,7 @@
     <a href="auth.html">Auth</a>
     <a href="database.html">Database</a>
     <a href="backend.html">Backend</a>
+    <a href="graphql.html">GraphQL</a>
     <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html" class="active">Problems</a>
@@ -242,6 +243,31 @@
       <div class="qa">
         <div class="q">Session vs JWT authentication?</div>
         <div class="a"><p><strong>Sessions</strong> are stateful — the server stores the session and the client holds a session-ID cookie; easy to revoke but needs a shared store to scale. <strong>JWTs</strong> are stateless and self-contained (signed claims) — any server can verify them without a lookup, great for APIs/microservices, but hard to revoke before expiry (use short-lived access tokens + refresh tokens). See the <a href="auth.html">Auth</a> page.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">INNER JOIN vs LEFT JOIN vs FULL OUTER JOIN?</div>
+        <div class="a"><p><strong>INNER JOIN</strong> returns only rows that match in both tables. <strong>LEFT JOIN</strong> returns all rows from the left table plus matches from the right (<code>NULL</code>s where none). <strong>RIGHT JOIN</strong> is the mirror. <strong>FULL OUTER JOIN</strong> returns all rows from both, matched where possible. A <strong>LEFT JOIN … WHERE right IS NULL</strong> is the classic <em>anti-join</em> — "rows in A with no match in B." See the <a href="database.html#joins">Joins</a> section.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">WHERE vs HAVING — and what runs first?</div>
+        <div class="a"><p><strong>WHERE</strong> filters individual rows <em>before</em> grouping and can't use aggregates. <strong>HAVING</strong> filters <em>after</em> <code>GROUP BY</code> and can (e.g. <code>HAVING COUNT(*) &gt; 1</code>). Logical order: <code>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</code> — which is why a column aliased in <code>SELECT</code> isn't available in <code>WHERE</code>.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">How do you find the 2nd highest salary in SQL?</div>
+        <div class="a"><p>Cleanest with a window function — <code>DENSE_RANK() OVER (ORDER BY salary DESC)</code> then filter <code>rnk = 2</code> (handles ties and generalizes to any N). Or the quick version: <code>SELECT DISTINCT salary … ORDER BY salary DESC LIMIT 1 OFFSET 1</code>. See <a href="database.html#sqlq">SQL Query Questions</a>.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">GraphQL vs REST — when would you pick each?</div>
+        <div class="a"><p><strong>GraphQL</strong> exposes one typed endpoint where the client asks for exactly the fields it needs across related resources in a single round-trip — solving REST's over/under-fetching. It shines for rich, nested, client-driven UIs. <strong>REST</strong> is simpler and gets free HTTP/CDN caching, better for public, cache-heavy, resource-shaped APIs. GraphQL's costs: harder caching, query cost/depth limiting, and the N+1 problem. See the <a href="graphql.html">GraphQL</a> page.</p></div>
+      </div>
+
+      <div class="qa">
+        <div class="q">What is the N+1 problem and how do you fix it?</div>
+        <div class="a"><p>Fetching a list of N items and then a related record <em>per item</em> fires 1 + N queries — common in GraphQL resolvers and lazy ORM relations. Fix by <strong>batching</strong>: with <a href="graphql.html#nplus1">DataLoader</a> (collect the keys from one tick and run a single <code>WHERE id IN (…)</code> query), or by eager-loading/joining in the parent query. Create the loader <strong>per request</strong> so its cache never leaks between users.</p></div>
       </div>
     </section>
 

@@ -44,6 +44,7 @@
     <a href="auth.html">Auth</a>
     <a href="database.html">Database</a>
     <a href="backend.html">Backend</a>
+    <a href="graphql.html">GraphQL</a>
     <a href="docker.html">Docker</a>
     <a href="htmlcss.html">HTML/CSS</a>
     <a href="problems.html">Problems</a>
@@ -182,6 +183,10 @@
       <a class="topic" href="database.html#sql">SQL Basics</a>
       <a class="topic" href="database.html#keys">Keys &amp; Relationships</a>
       <a class="topic" href="database.html#joins">Joins</a>
+      <a class="topic" href="database.html#advjoins">Self, Cross &amp; Set Operations</a>
+      <a class="topic" href="database.html#subq">Subqueries &amp; CTEs</a>
+      <a class="topic" href="database.html#window">Window Functions</a>
+      <a class="topic" href="database.html#sqlq">Common SQL Query Questions</a>
       <a class="topic" href="database.html#acid">ACID &amp; Transactions</a>
       <a class="topic" href="database.html#normal">Normalization</a>
       <a class="topic" href="database.html#nosql">NoSQL Types</a>
@@ -208,6 +213,24 @@
       <a class="topic" href="backend.html#ratelimit">Rate Limiting</a>
       <a class="topic" href="backend.html#rest">REST API Design</a>
       <a class="topic" href="backend.html#monomicro">Monolith vs Microservices</a>
+    </div>
+
+    <div class="group" data-group="GraphQL API">
+      <h2><span class="k">API</span> <a href="graphql.html">GraphQL</a></h2>
+      <p class="sub">Schema, resolvers, N+1, vs REST</p>
+      <a class="topic" href="graphql.html#what">What is GraphQL</a>
+      <a class="topic" href="graphql.html#vsrest">GraphQL vs REST</a>
+      <a class="topic" href="graphql.html#schema">Schema &amp; Type System</a>
+      <a class="topic" href="graphql.html#queries">Queries</a>
+      <a class="topic" href="graphql.html#mutations">Mutations</a>
+      <a class="topic" href="graphql.html#subscriptions">Subscriptions</a>
+      <a class="topic" href="graphql.html#resolvers">Resolvers</a>
+      <a class="topic" href="graphql.html#varfragdir">Variables, Fragments &amp; Directives</a>
+      <a class="topic" href="graphql.html#nplus1">N+1 Problem &amp; DataLoader</a>
+      <a class="topic" href="graphql.html#caching">Caching</a>
+      <a class="topic" href="graphql.html#errors">Errors &amp; Auth</a>
+      <a class="topic" href="graphql.html#server">Building a Server</a>
+      <a class="topic" href="graphql.html#faq">Interview Q&amp;A</a>
     </div>
 
     <div class="group" data-group="Docker DevOps">
@@ -309,7 +332,7 @@
     });
 
     none.style.display = visible ? 'none' : 'block';
-    count.textContent = q ? (visible + ' of ' + total + ' topics') : (total + ' topics across 10 pages');
+    count.textContent = q ? (visible + ' of ' + total + ' topics') : (total + ' topics across 11 pages');
   }
 
   search.addEventListener('input', apply);
